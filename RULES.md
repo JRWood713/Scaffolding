@@ -1,5 +1,5 @@
 # Scaffolding — Master Rules & Card List (v5)
-_Master copy · Dec 7, 2026 · replaces v4_
+_Master copy · Dec 7, 2026 · replaces v4 · updated: Local Law 126 now removes the Portable Ladder_
 
 **Changes from v4**
 1. **Portable Ladder is now a Kids status card.** Place a ladder between a middle-column tile (or rotten plank) and the tile or plank directly above it (from the 5th floor, up to the roof). It doesn't move the Kids or the cop car. Climbing it costs 1 move, like a built-in ladder, and it stays until removed.
@@ -72,7 +72,7 @@ The game immediately ends when either the cop car advances to the Cops Arrive sl
 ## Clarifications (current rulings, used in the playtest build)
 - Rotten Plank cards place a rotten plank on an **empty** slot or **on top of a scaffolding tile** (not the tile the Kids are standing on). An obstacle on a replaced tile stays where it is.
 - Card effects that move the cop car still count as cop movement for blockers like Block Party, Traffic Jam and Sloppy Paperwork, including the floor triggers, Tsk Tsk and Floor It!.
-- **Portable Ladder:** Local Law 11 doesn't affect it (it isn't an installed building ladder), and Empty Pizza Box can't be placed on it. It falls (goes to the discard pile) if the tile at either end is removed. Status-removing cards (Landlord, Window Cleaners, Squirt Gun, Movers) can remove it; Local Law 126 doesn't.
+- **Portable Ladder:** Local Law 11 doesn't affect it (it isn't an installed building ladder), and Empty Pizza Box can't be placed on it. It falls (goes to the discard pile) if the tile at either end is removed. Local Law 126 removes it (it's a placed object), and so can status-removing cards (Landlord, Window Cleaners, Squirt Gun, Movers).
 - **Pogo Stick payback:** the Neighbor picks face down from the Kids' current hand at the start of the Kids' next turn.
 - "Blind" choices (Bodega Cat, Movers, Leaky AC Unit, Pogo Stick payback) are made without looking, e.g. by shuffling the hand face-down.
 

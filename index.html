@@ -731,7 +731,7 @@ async function resolve(p,c){
     case 'Cereal Box Periscope':{undoLock();const pc=await pickCards('K',"Periscope: discard one of the Neighbor's cards",S.hand.N,1);if(pc&&pc[0]){removeFromHand('N',pc[0].u);toDiscard('N',pc[0]);log('K',`Neighbor loses ${pc[0].n}.`)}return{extra:1}}
     case 'Movers':{const s=await chooseStatus('K','Movers: remove a status',allStatus());if(s)dropStatus(s,'Movers');randDiscard('N','Movers');return{}}
     case 'Package Delivery':{const gs=S.disc.K.filter(x=>CD[x.n].type==='Gear');const pc=await pickCards('K','Package Delivery: take back a gear card',gs,1);if(pc&&pc[0]){S.disc.K=S.disc.K.filter(x=>x.u!==pc[0].u);S.hand.K.push(pc[0])}else log('S','No used gear to take back.');return{}}
-    case 'Local Law 126':{for(const s of [...S.st])if(OBS[s.n]||s.n==='Empty Pizza Box')dropStatus(s,'Local Law 126');for(const k of MID)if(S.tiles[k]==='R')S.tiles[k]='S';return{}}
+    case 'Local Law 126':{for(const s of [...S.st])if(OBS[s.n]||s.n==='Empty Pizza Box'||s.n==='Portable Ladder')dropStatus(s,'Local Law 126');for(const k of MID)if(S.tiles[k]==='R')S.tiles[k]='S';return{}}
   }
   // ---- neighbor ----
   switch(n){
@@ -1197,7 +1197,7 @@ $('btnRules').onclick=()=>{
 <li><b>Rotten planks</b> end your movement as soon as you step on one. ${C('Bubble Chew')} and ${C('Hard Hat')} get you past.</li>
 <li><b>Obstacles</b> the Neighbor places: ${C('Construction Worker')} blocks a space completely, ${C('WiFi Cables')} cost an extra step, ${C('Leaky AC Unit')} makes you discard a random card, and ${C('Empty Pizza Box')} makes a ladder cost 2.</li>
 <li><b>Going up fast:</b> ${C('Pogo Stick')} goes straight up one floor from a middle column, +2 cop moves, and wakes the Neighbor: on the Kids' next turn the Neighbor blindly picks one of their cards, and playing it is their whole turn. ${C('Trampoline')} goes straight up one floor for +2 cop moves, and the Neighbor's hand size goes up by 1 for the rest of the game. Both work from the 5th floor straight to the roof and leave the game once played, discarded or cancelled.</li>
-<li><b>${C('Portable Ladder')}</b> is a status: prop it between a middle-column tile and the tile above it, then climb it with normal movement (1 step), as often as you like. Local Law 11 doesn't stop it (it isn't installed), but it falls if a tile at either end is removed, and status-removing cards can take it away.</li>
+<li><b>${C('Portable Ladder')}</b> is a status: prop it between a middle-column tile and the tile above it, then climb it with normal movement (1 step), as often as you like. Local Law 11 doesn't stop it (it isn't installed), but it falls if a tile at either end is removed, and ${C('Local Law 126')} or status-removing cards can take it away.</li>
 <li>The Neighbor can push the Kids back with cards like ${C('Bucket of Mop Water')}, ${C('Cracked Fire Hydrant')} and ${C('Banana Peel')}. ${C('Bacon-Egg-Cheese')} lets the Kids ignore a push.</li>
 </ul>
 

@@ -11,4 +11,4 @@ The **Kids** race to climb the scaffolding to the roof. The **Grumpy Neighbor** 
 - **Pass-and-play**: one device, hands hidden between turns.
 - **Open hands**: one device, both hands visible, for practice.
 
-The full rules are in the game under **Rules**, and the complete written rules and card list (current version: v4) are in [RULES.md](RULES.md).
+The full rules are in the game under **Rules**, and the complete written rules and card list (current version: v5) are in [RULES.md](RULES.md).

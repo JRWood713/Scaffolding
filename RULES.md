@@ -1,14 +1,13 @@
-# Scaffolding — Master Rules & Card List (v4)
-_Master copy · Dec 7, 2026 · replaces v3_
+# Scaffolding — Master Rules & Card List (v5)
+_Master copy · Dec 7, 2026 · replaces v4_
 
-**Changes from v3** (from human playtests, where the Kids won every game)
-1. **New Neighbor card: Floor It!** (3 copies, movement type): move the cop car +2. It can be used as the Neighbor's free movement play, like Tsk Tsk.
-2. **Cop track shortened from 22 to 20 spaces.**
-3. **Rotten Plank cards can replace a scaffolding tile**, mirroring how the Kids can cover a rotten plank with a tile. They can't replace the tile the Kids are standing on.
+**Changes from v4**
+1. **Portable Ladder is now a Kids status card.** Place a ladder between a middle-column tile (or rotten plank) and the tile or plank directly above it (from the 5th floor, up to the roof). It doesn't move the Kids or the cop car. Climbing it costs 1 move, like a built-in ladder, and it stays until removed.
+2. **Pogo Stick:** moves up one floor as before, plus **+2 cop moves**. On the Kids' next turn, the Neighbor **blindly picks one card from the Kids' hand**, and playing it is the Kids' **whole turn** (no free movement card, no extra plays). If the picked card can't be played, it's discarded and the Kids' turn ends.
+3. **Trampoline:** moves up one floor as before, plus **+2 cop moves**, and the **Neighbor's maximum hand size goes up by 1** for the rest of the game.
+4. **More Neighbor movement:** Tsk Tsk 8 → **10**, Floor It! 3 → **4**. Neighbor deck is now 52 cards.
 
-Simulated balance (computer players, 2,000 games): Kids win about 21% of games, typical game about 18 rounds. Under v3 the same simulation gave the Kids about 48%, but human Kids players won every playtest, so the simulation appears to underrate the Kids. Confirm with human playtests.
-
-Earlier changes (v3): Tsk Tsk ×8 for the Neighbor; a free movement play for both sides; cop +1 on first reaching floors 2–5; forced plays ignore timing rules.
+Earlier changes: v4 added Floor It!, the 20-space track and Rotten Plank tile swapping; v3 added Tsk Tsk, the free movement play for both sides, floor triggers on floors 2–5 and forced-play rules.
 
 ---
 
@@ -21,7 +20,7 @@ One player will act as the Grumpy Neighbor on the 4th floor of a Brooklyn walkup
 
 The Kids' goal is to reach the roof of the building, typically via the final built-in ladder on the fifth floor. The GN's goal is to advance the cop car to the "Cops Arrive!" slot at the end of the 20-space movement track, while keeping the kids at bay. Whichever player reaches their respective win condition first, wins Scaffolding.
 
-Note: The first time the kids reach each new floor (**floors 2, 3, 4 and 5**), move the cop car +1 space. This does not apply to the 1st floor or when the kids reach the rooftop. Using the pogo stick, trampoline, or portable ladder still triggers this effect. Cards preventing cop movement can stop this effect.
+Note: The first time the kids reach each new floor (**floors 2, 3, 4 and 5**), move the cop car +1 space. This does not apply to the 1st floor or when the kids reach the rooftop. Using the pogo stick or trampoline, or climbing a portable ladder, still triggers this effect. Cards preventing cop movement can stop this effect.
 
 ## Setup
 Shuffle both the Kids and GN action card decks and place in front of the correct player. Draw five cards to begin. BOTH players should draw cards to refill their hands at the END of any player's turn. No player may have more than five cards in their hand at the end of either player's turn unless a card specifies otherwise. Discard cards down to maximum hand size at the end of turns as necessary.
@@ -39,7 +38,7 @@ On a player's turn, they must always 1.) play a card or 2.) discard a card, then
 
 **Free movement play (both players):** each turn, the Kids may also play one Kids movement card (Hop, Skip or Jump) and the Neighbor may also play one Neighbor movement card (Tsk Tsk or Floor It!), in addition to their normal play or discard. This free play is optional, does not replace the required play or discard, and cannot be saved for a later turn. Instead of playing it, a player may use the free play to discard one of those movement cards. Any further movement cards that turn use the normal play (or an extra play granted by a card).
 
-**Forced plays:** when a card forces the Kids to play a specific card (Flock of Pigeons), that card is played as the Kids' normal play even if it is a type that couldn't normally be played then. It is only "unplayable" (discarded, turn skipped) if it could have no effect at all, such as a reaction with nothing to counter, a movement card while Piraguas Cart is active, or a vertical card with no space to land on.
+**Forced plays:** when a card forces the Kids to play a specific card (Flock of Pigeons), that card is played as the Kids' normal play even if it is a type that couldn't normally be played then. It is only "unplayable" (discarded, turn skipped) if it could have no effect at all, such as a reaction with nothing to counter, a movement card while Piraguas Cart is active, a vertical card (Pogo Stick, Trampoline) with no space to land on, or a Portable Ladder with nowhere to place it.
 
 When discarding, each player has their own discard pile of spent cards. Do not combine piles. If a player runs out of cards in their draw pile, reshuffle the discard into their draw pile and continue play.
 
@@ -68,16 +67,18 @@ Gear, similar to statuses, can stay in play for multiple turns. Gear remains in 
 Skipped turns do still count towards status countdowns.
 
 ## Game End
-The game immediately ends when either the cop car advances to the Cops Arrive slot (space 20), or the kids reach the roof. Note: the kids can win using a pogo stick, portable ladder, or trampoline if used on the fifth floor middle three columns; they are not required to climb the built-in ladder to reach the roof.
+The game immediately ends when either the cop car advances to the Cops Arrive slot (space 20), or the kids reach the roof. Note: the kids can win using a pogo stick or trampoline from the fifth floor middle three columns, or by climbing a portable ladder placed from the fifth floor to the roof; they are not required to climb the built-in ladder to reach the roof.
 
 ## Clarifications (current rulings, used in the playtest build)
 - Rotten Plank cards place a rotten plank on an **empty** slot or **on top of a scaffolding tile** (not the tile the Kids are standing on). An obstacle on a replaced tile stays where it is.
 - Card effects that move the cop car still count as cop movement for blockers like Block Party, Traffic Jam and Sloppy Paperwork, including the floor triggers, Tsk Tsk and Floor It!.
-- "Blind" choices (Bodega Cat, Movers, Leaky AC Unit) are made without looking, e.g. by shuffling the hand face-down.
+- **Portable Ladder:** Local Law 11 doesn't affect it (it isn't an installed building ladder), and Empty Pizza Box can't be placed on it. It falls (goes to the discard pile) if the tile at either end is removed. Status-removing cards (Landlord, Window Cleaners, Squirt Gun, Movers) can remove it; Local Law 126 doesn't.
+- **Pogo Stick payback:** the Neighbor picks face down from the Kids' current hand at the start of the Kids' next turn.
+- "Blind" choices (Bodega Cat, Movers, Leaky AC Unit, Pogo Stick payback) are made without looking, e.g. by shuffling the hand face-down.
 
 ## Components
 - Board: 5 floors, 15 open middle-column slots, **20-space cop track** (Call 311 → Cops Arrive!), cop trigger markers on **floors 2, 3, 4 and 5**
-- Kids deck: 55 cards · Neighbor deck: **49 cards**
+- Kids deck: 55 cards · Neighbor deck: **52 cards**
 - Scaffolding tiles: 20 recommended · Rotten planks: 5 (3 setup + 2 cards)
 - Obstacle markers (or place the card on the board): Construction Worker, WiFi Cables, Leaky AC Unit, Empty Pizza Box
 
@@ -94,9 +95,9 @@ The game immediately ends when either the cop car advances to the Cops Arrive sl
 | Jump | 3 | Movement | Move three spaces of your choosing |
 | Wooden Plank | 5 | Action | Place 1 scaffolding tile, move one space of your choosing |
 | Extend-o-plank | 2 | Action | Place 2 scaffolding tiles |
-| Portable Ladder | 1 | Action | Move upward one space, can only be used in the middle three columns. There must be a scaffolding tile or rotten plank to land on. When this card is played, discarded, or countered, set it aside out of play for the rest of the game. |
-| Trampoline | 1 | Action | Move upward one space, can only be used in the middle three columns. There must be a scaffolding tile or rotten plank to land on. When this card is played, discarded, or countered, set it aside out of play for the rest of the game. |
-| Pogo Stick | 1 | Action | Move upward one space, can only be used in the middle three columns. There must be a scaffolding tile or rotten plank to land on. When this card is played, discarded, or countered, set it aside out of play for the rest of the game. |
+| **Portable Ladder** | 1 | **Status** | **Place a ladder between a middle-column tile (or rotten plank) and the tile or plank directly above it (from the 5th floor, up to the roof). Climbing it costs 1 move, like a built-in ladder. Stays until removed.** |
+| **Trampoline** | 1 | Action | Move upward one space, can only be used in the middle three columns. There must be a scaffolding tile or rotten plank to land on. **+2 Cop moves. The Neighbor's maximum hand size goes up by 1 for the rest of the game.** When this card is played, discarded, or countered, set it aside out of play for the rest of the game. |
+| **Pogo Stick** | 1 | Action | Move upward one space, can only be used in the middle three columns. There must be a scaffolding tile or rotten plank to land on. **+2 Cop moves. On the Kids' next turn, the Neighbor blindly picks one card from the Kids' hand: playing it is the Kids' whole turn (no free movement card). If it can't be played, it's discarded and the Kids' turn ends.** When this card is played, discarded, or countered, set it aside out of play for the rest of the game. |
 | Lucky Dice | 1 | Action | Move three spaces, +1 Cop move |
 | Squirt Gun | 1 | Action | Remove one active status, move 1 space |
 | Block Party | 1 | Status | The cop car cannot move for the next two turns |
@@ -129,12 +130,12 @@ The game immediately ends when either the cop car advances to the Cops Arrive sl
 | Bubble Chew | 1 | Gear | Discard to pass through a rotten plank without stopping, +1 move when used |
 | Extra-Strength Earwax | 1 | Gear | Ignore all neighbor status cards until the end of your next turn, +1 play |
 
-## Neighbor Deck (49 cards)
+## Neighbor Deck (52 cards)
 
 | Card | Qty | Type | Effect |
 |---|---|---|---|
-| Tsk Tsk | 8 | Movement | Move the cop car +1 space |
-| **Floor It!** | **3** | **Movement** | **Move the cop car +2 spaces** |
+| Tsk Tsk | **10** | Movement | Move the cop car +1 space |
+| Floor It! | **4** | Movement | Move the cop car +2 spaces |
 | Call 311 | 1 | Action | Advance the cop car two spaces |
 | Walkie Talkie | 1 | Action | Move the cop car +1 space |
 | Community Reddit Thread | 1 | Action | Move the cop car +1 space, +1 play |
@@ -146,7 +147,7 @@ The game immediately ends when either the cop car advances to the Cops Arrive sl
 | Cracked Fire Hydrant | 1 | Action | Force kids to move one scaffolding direction of your choosing. Cannot be used to move the kids onto an empty space. Can move down a ladder. |
 | Bucket of Mop Water | 1 | Action | Move the kids backwards two spaces, including down a ladder, rotten planks do still stop movement |
 | Banana Peel | 1 | Action | Move the kids straight down one floor, there must be a scaffolding tile or rotten plank for them to land on. Remove this card from the game after it is played, discarded, or cancelled. |
-| Rotten Plank | 2 | Action | **Place a rotten plank on an empty slot, or on top of a scaffolding tile to replace it** |
+| Rotten Plank | 2 | Action | Place a rotten plank on an empty slot, or on top of a scaffolding tile to replace it |
 | Building Violation | 1 | Action | Remove 1 scaffolding tile or rotten plank from the board that the kids aren't standing on |
 | Flock of Pigeons | 1 | Action | Choose one card from the kid's hand, they must automatically play it as their next turn. If unplayable, discard that card and their turn is skipped. |
 | Naked Neighbor | 1 | Action | Kids MUST play a movement card on their next turn, if they do not have one, their turn is skipped |
@@ -157,7 +158,7 @@ The game immediately ends when either the cop car advances to the Cops Arrive sl
 | Potted Plant | 1 | Action | Remove one gear card of your choosing |
 | Window Cleaners | 1 | Action | Remove any active status card |
 | Local Law 11 (Required Facade Inspection) | 1 | Status | Prevent use of installed building ladders for two turns |
-| Piraguas Cart | 1 | Status | No "movement" cards can be played for the next two turns; this does not prevent the pogo stick, trampoline, or portable ladder |
+| Piraguas Cart | 1 | Status | No "movement" cards can be played for the next two turns; this does not prevent the pogo stick or trampoline |
 | Heatwave | 1 | Status | Reduce movement of all kids cards by -1 for the next two turns |
 | Neighborhood Landmark | 1 | Status | Prevent use of any scaffolding tiles from the kids for two turns |
 | Nap Time | 1 | Status | No scaffolding or rotten planks can be played for the kids' next two turns (affects both players) |

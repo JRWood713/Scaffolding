@@ -39,7 +39,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <header class="top">
-  <div><h1>SCAFFOLDING!</h1><div class="sub">A Saturday-morning showdown on the scaffolding · playtest build v3: both sides get a free movement card, 22-space track, cop +1 on each new floor</div></div>
+  <div><h1>SCAFFOLDING!</h1><div class="sub">A Saturday-morning showdown on the scaffolding · playtest build v4: both sides get a free movement card, 20-space track, cop +1 on each new floor</div></div>
   <div class="sp"></div>
   <button id="btnRules">Rules</button>
   <button id="btnNew">New game</button>
@@ -72,7 +72,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .cell.sel{cursor:pointer;background:color-mix(in srgb,var(--hi) 55%,transparent)}
 .cell.sel:hover{background:color-mix(in srgb,var(--hi) 80%,transparent)}
 .cell.sel .plat.empty{border-color:var(--hi);background:#ffd23a44}
-.track{display:grid;grid-template-columns:repeat(25,minmax(0,1fr));gap:3px;background:#2d3338;padding:8px;border-radius:0 0 8px 8px;border-top:6px solid #cfcfcf}
+.track{display:grid;grid-template-columns:repeat(23,minmax(0,1fr));gap:3px;background:#2d3338;padding:8px;border-radius:0 0 8px 8px;border-top:6px solid #cfcfcf}
 .tsp{background:var(--curb);border-bottom:5px solid var(--curbd);min-height:46px;border-radius:3px;position:relative;display:flex;align-items:center;justify-content:center;font:700 9px Inter,sans-serif;color:#1b2a33;text-align:center;line-height:1.1;padding:2px}
 .tsp.end{background:#f1ebb1}
 .tsp svg{width:90%;max-width:40px;height:auto}
@@ -233,7 +233,7 @@ button.pri{background:var(--hi);color:#1d1a22}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <style>
-@media (max-width:700px){.track{grid-template-columns:repeat(13,minmax(0,1fr))!important}}
+@media (max-width:700px){.track{grid-template-columns:repeat(12,minmax(0,1fr))!important}}
 .tsp.end{grid-column:span 2;font-size:12px;line-height:1.05}
 .tsp.end:last-child{-webkit-text-stroke:0!important;text-shadow:1px 1px 0 #1d1a22;font-size:11px}
 .tsp svg{transform:scale(1.35)}
@@ -260,7 +260,7 @@ button.pri{background:var(--hi);color:#1d1a22}
 <script>
 {
 // ================= DATA =================
-const TRACK=22, TRIG=[2,3,4,5];
+const TRACK=20, TRIG=[2,3,4,5];
 const V="Move upward one space, can only be used in the middle three columns. There must be a scaffolding tile or rotten plank to land on. When this card is played, discarded, or countered, set it aside out of play for the rest of the game.";
 const DEF=[
 // side,name,qty,type,text
@@ -302,6 +302,7 @@ const DEF=[
 ['K','Bubble Chew',1,'Gear','Discard to pass through a rotten plank without stopping, +1 move when used.'],
 ['K','Extra-Strength Earwax',1,'Gear','Ignore all neighbor status cards until the end of your next turn, +1 play.'],
 ['N','Tsk Tsk',8,'Movement','Move the cop car +1 space.'],
+['N','Floor It!',3,'Movement','Move the cop car +2 spaces.'],
 ['N','Call 311',1,'Action','Advance the cop car two spaces.'],
 ['N','Walkie Talkie',1,'Action','Move the cop car +1 space.'],
 ['N','Community Reddit Thread',1,'Action','Move the cop car +1 space, +1 play.'],
@@ -313,7 +314,7 @@ const DEF=[
 ['N','Cracked Fire Hydrant',1,'Action','Force kids to move one scaffolding direction of your choosing. Cannot be used to move the kids onto an empty space. Can move down a ladder.'],
 ['N','Bucket of Mop Water',1,'Action','Move the kids backwards two spaces, including down a ladder. Rotten planks do still stop movement.'],
 ['N','Banana Peel',1,'Action','Move the kids straight down one floor. There must be a scaffolding tile or rotten plank for them to land on. Remove this card from the game after it is played, discarded, or cancelled.'],
-['N','Rotten Plank',2,'Action','Place a rotten plank tile on the board.'],
+['N','Rotten Plank',2,'Action','Place a rotten plank on an empty slot, or on top of a scaffolding tile to replace it.'],
 ['N','Building Violation',1,'Action',"Remove 1 scaffolding tile or rotten plank from the board that the kids aren't standing on."],
 ['N','Flock of Pigeons',1,'Action',"Choose one card from the kid's hand, they must automatically play it as their next turn. If unplayable, discard that card and their turn is skipped."],
 ['N','Naked Neighbor',1,'Action','Kids MUST play a movement card on their next turn. If they do not have one, their turn is skipped.'],
@@ -343,7 +344,7 @@ const DEF=[
 const CD={}; DEF.forEach(([s,n,q,t,x])=>CD[n]={side:s,name:n,qty:q,type:t,text:x});
 const VERT=['Portable Ladder','Trampoline','Pogo Stick'];
 const GONE=[...VERT,'Banana Peel'];
-const COPF=['Tsk Tsk','Call 311','Walkie Talkie','Community Reddit Thread','Caught Red Handed',"Help I've Fallen and I Can't Get Up!",'Trespassing!','Landlord','Falling Bricks'];
+const COPF=['Tsk Tsk','Floor It!','Call 311','Walkie Talkie','Community Reddit Thread','Caught Red Handed',"Help I've Fallen and I Can't Get Up!",'Trespassing!','Landlord','Falling Bricks'];
 const COPB=['Prank Call','Hide!',"You've Got Something on Your Shirt"];
 const TWO=['Block Party','Bed Bugs','Delivery Guy','Locked Out','Traffic Jam','Strategically Placed Donuts','Local Law 11','Piraguas Cart','Heatwave','Neighborhood Landmark','Nap Time'];
 const OBS={'Construction Worker':['CW','cw'],'WiFi Cables':['WiFi','wf'],'Leaky AC Unit':['Leaky AC','ac']};
@@ -713,6 +714,7 @@ async function resolve(p,c){
   // ---- neighbor ----
   switch(n){
     case 'Tsk Tsk':await copMove(1);return{};
+    case 'Floor It!':await copMove(2);return{};
     case 'Call 311':await copMove(2);return{};
     case 'Walkie Talkie':await copMove(1);return{};
     case 'Community Reddit Thread':await copMove(1);return{extra:1};
@@ -730,7 +732,7 @@ async function resolve(p,c){
     case 'Banana Peel':{if(S.pos==='ROOF')return{};const[f,c2]=pk(S.pos);const dn=f>1?key(f-1,c2):null;
       if(dn&&(c2===1||c2===5||S.tiles[dn]!==null))await forcedMove(dn,'Banana Peel');else log('S','Nothing below to land on.');return{}}
     case 'Rotten Plank':{if(active('Nap Time')){log('S','Nap Time: no planks can be placed.');return{}}
-      const k=await pickNode('N','Place a rotten plank on an empty slot',MID.filter(k=>S.tiles[k]===null));if(k){S.tiles[k]='R';log('N',`Rotten plank at ${label(k)}.`)}return{}}
+      const k=await pickNode('N','Place a rotten plank on an empty slot or on top of a scaffolding tile',MID.filter(k=>S.tiles[k]===null||(S.tiles[k]==='S'&&k!==S.pos)));if(k){const was=S.tiles[k];S.tiles[k]='R';log('N',was==='S'?`Sneaky! A tile at ${label(k)} gets swapped for a rotten plank.`:`Rotten plank at ${label(k)}.`)}return{}}
     case 'Building Violation':{const k=await pickNode('N','Remove a tile or rotten plank',MID.filter(k=>S.tiles[k]!==null&&k!==S.pos));
       if(k){S.tiles[k]=null;for(const nm of Object.keys(OBS)){const s=stEntry(nm);if(s&&s.node===k)dropStatus(s,'tile removed')}log('N',`Tile removed at ${label(k)}.`)}return{}}
     case 'Flock of Pigeons':{undoLock();const pc=await pickCards('N','Flock of Pigeons: choose the card the Kids must play next',S.hand.K,1);if(pc&&pc[0]){S.forced=pc[0].u;log('N',`Kids must play ${pc[0].n} next turn.`)}return{}}
@@ -1045,7 +1047,7 @@ function render(){
   let tp=`<div class="turnh"><span class="pill ${p}">${S.phase==='setup'?'SETUP':NM[p].toUpperCase()}</span><h2>${S.phase==='setup'?'Set up the scaffolding!':S.winner?'Game over!':p==='K'?'Kids, you\'re up!':'Neighbor\'s turn. Uh oh.'}</h2></div>
   ${mode==='online'?`<div class="meta" style="color:var(--ink)">Online game <b>${esc(code||'')}</b> · you are the <b>${NM[seat]}</b>${netMsg?' · '+esc(netMsg):''}</div>`:''}<div class="meta">Round ${Math.floor(S.t/2)+1} · Cop ${S.cop}/${TRACK} · Kids at space ${idx(S.pos)}/25</div>`;
   if(S.phase==='play'&&!S.winner){
-    tp+=`<div class="meta" style="color:var(--ink)">Plays left: <b>${Math.max(0,S.plays)}</b> · Free ${p==='K'?'movement':'Tsk Tsk'} card: <b>${S.freeUsed?'used':'available'}</b>${S.forced&&p==='K'?' · <b>Must play the Flock card</b>':''}${S.naked&&p==='K'?' · <b>Must play a movement card</b>':''}</div>`;
+    tp+=`<div class="meta" style="color:var(--ink)">Plays left: <b>${Math.max(0,S.plays)}</b> · Free ${p==='K'?'movement':'cop movement'} card: <b>${S.freeUsed?'used':'available'}</b>${S.forced&&p==='K'?' · <b>Must play the Flock card</b>':''}${S.naked&&p==='K'?' · <b>Must play a movement card</b>':''}</div>`;
     if(!me&&mode==='online')tp+=`<div class="meta" style="color:var(--ink)"><b>Waiting for the ${NM[p]}...</b></div>`;
     if(S.move&&mine('K'))tp+=`<div class="prompt"><h3>Go go go! ${S.move.left} step${S.move.left===1?'':'s'} left</h3>Click a glowing space to hop there.${S.move.hard?' Hard Hat is on for the next space.':''}${S.move.bubble?' Bubble Chew is ready.':''}<div class="row"><button id="stopMv">That's far enough</button></div></div>`;
     else if(me)tp+=`<div class="btnrow"><button class="pri" id="endT" ${(!S.acted||busy)?'disabled':''}>End turn</button>${S.undoLabel&&!busy&&!S.move&&!S.pick?`<button id="undoB">↶ Undo ${esc(S.undoLabel)}</button>`:''}${p==='K'&&stEntry('Construction Worker')&&!busy?'<button id="payCW">Pay to remove Construction Worker</button>':''}</div>${!S.acted?'<div class="meta">Play or toss a card before you can end your turn.</div>':''}`;
@@ -1125,7 +1127,7 @@ $('btnRules').onclick=()=>{
 <ul>
 <li>The building has <b>5 floors</b> and <b>5 columns</b>. The two outside columns are solid and permanent. The <b>middle three columns</b> start empty: each of those 15 slots needs a scaffolding tile before the Kids can stand on it or cross it.</li>
 <li>The Kids start at <b>START</b> (bottom right). The path zigzags: left across floor 1, up the ladder, right across floor 2, up, left across floor 3, and so on. Built-in ladders alternate sides, so the Kids have to cross every floor. That's 25 spaces from START to the roof.</li>
-<li><b>Rotten planks</b> (brown, marked CREAK!) act like tiles, but the Kids' movement stops the moment they step on one. The Kids can cover a rotten plank with a new tile to get rid of it.</li>
+<li><b>Rotten planks</b> (brown, marked CREAK!) act like tiles, but the Kids' movement stops the moment they step on one. The Kids can cover a rotten plank with a new tile to get rid of it, and the Neighbor can do the reverse: a ${C('Rotten Plank')} card can go on top of a scaffolding tile to swap it out.</li>
 <li>The <b>cop track</b> runs along the street from <b>Call 311</b> (space 0) to <b>Cops Arrive!</b> (space ${TRACK}).</li>
 </ul>
 
@@ -1140,7 +1142,7 @@ $('btnRules').onclick=()=>{
 <h3 id="r-turn">Your turn</h3>
 <ol>
 <li><b>Make your one main play:</b> play a card <i>or</i> discard a card. You must do one of the two.</li>
-<li><b>Free movement play (optional):</b> on top of that, you may play one movement card for free. For the Kids that's a ${C('Hop')}, ${C('Skip')} or ${C('Jump')}; for the Neighbor it's a ${C('Tsk Tsk')}. You can use the free play to toss one of those cards instead. It can't be saved for later.</li>
+<li><b>Free movement play (optional):</b> on top of that, you may play one movement card for free. For the Kids that's a ${C('Hop')}, ${C('Skip')} or ${C('Jump')}; for the Neighbor it's a ${C('Tsk Tsk')} or ${C('Floor It!')}. You can use the free play to toss one of those cards instead. It can't be saved for later.</li>
 <li><b>Extra plays:</b> cards that say <b>+1 play</b> (or +2) let you play or discard more cards this turn.</li>
 <li><b>End your turn.</b> Then <b>both</b> players refill their hands to 5. If you're over your hand limit, discard down to it.</li>
 </ol>
@@ -1148,7 +1150,7 @@ $('btnRules').onclick=()=>{
 
 <h3 id="r-cards">Card types</h3>
 <ul>
-<li><b>Movement</b> (green): ${C('Hop')}, ${C('Skip')} and ${C('Jump')} move the Kids 1, 2 or 3 spaces. ${C('Tsk Tsk')} moves the cop car +1. Play on your own turn; one per turn is free.</li>
+<li><b>Movement</b> (green): ${C('Hop')}, ${C('Skip')} and ${C('Jump')} move the Kids 1, 2 or 3 spaces. ${C('Tsk Tsk')} and ${C('Floor It!')} move the cop car +1 or +2. Play on your own turn; one per turn is free.</li>
 <li><b>Action</b> (orange): does its thing right away, then goes to the discard pile. Your turn only.</li>
 <li><b>Status</b> (purple): stays in play and keeps affecting the game, either for a set number of turns or until someone removes it. Your turn only. A "turn" for a status ends each time play comes back around to the player who played it, so "two turns" covers both of your opponent's next two turns.</li>
 <li><b>Reaction</b> (red): played on your <i>opponent's</i> turn, right as they play a card, to cancel it. Reactions can answer other reactions too, like ${C('Get Summerschooled!')} cancelling ${C('I Know You Are But What Am I?')}.</li>
@@ -1167,7 +1169,7 @@ $('btnRules').onclick=()=>{
 
 <h3 id="r-cop">The cop car</h3>
 <ul>
-<li>The Neighbor moves the cop car forward with ${C('Tsk Tsk')} (+1, eight in the deck) and with bigger cards like ${C('Call 311')} (+2) and ${C("Help I've Fallen and I Can't Get Up!")} (+3).</li>
+<li>The Neighbor moves the cop car forward with ${C('Tsk Tsk')} (+1, eight in the deck), ${C('Floor It!')} (+2, three in the deck) and bigger one-offs like ${C('Call 311')} (+2) and ${C("Help I've Fallen and I Can't Get Up!")} (+3).</li>
 <li><b>Floor triggers:</b> the first time the Kids reach floors <b>2, 3, 4 and 5</b>, the cop car moves +1 (the trigger markers on the left of the building). Reaching the roof doesn't trigger it.</li>
 <li>The Kids fight back by pushing the cop car back (${C('Prank Call')}, ${C('Hide!')}) or blocking it (${C('Block Party')}, ${C('Traffic Jam')}, ${C('Sloppy Paperwork')}, ${C('These Are Not the Kids You Are Looking For')}). Blockers work on every kind of cop movement, floor triggers included.</li>
 </ul>
@@ -1177,7 +1179,7 @@ $('btnRules').onclick=()=>{
 <li><b>Hand limit</b> is 5, unless a card changes it (${C('Reading Glasses')}, ${C('Bodega Cat')}, ${C('Construction Worker')}).</li>
 <li><b>Forced plays:</b> ${C('Flock of Pigeons')} picks a card the Kids must play next turn, and they play it even if it's normally a different kind of play. It's only "unplayable", and the turn skipped, if it couldn't do anything at all (like a reaction with nothing to cancel). ${C('Naked Neighbor')} forces the Kids to play a movement card.</li>
 <li><b>Skipped turns</b> still count down statuses.</li>
-<li><b>Rotten Plank cards</b> place a plank on an empty slot.</li>
+<li><b>Rotten Plank cards</b> go on an empty slot or on top of a scaffolding tile (not the one the Kids are standing on). An obstacle on a swapped tile stays where it is.</li>
 <li><b>Blind choices</b> (${C('Bodega Cat')}, ${C('Movers')}, ${C('Leaky AC Unit')}) pick a random card, and the app picks it for you.</li>
 </ul>
 
@@ -1188,7 +1190,7 @@ $('btnRules').onclick=()=>{
 <li><b>Moving:</b> tap the glowing spaces one step at a time, then <b>That's far enough</b> to stop early. Placing tiles and obstacles works the same way: tap a glowing space.</li>
 <li><b>Reactions</b> pop up automatically for whoever holds one that applies. <b>Gear</b> shows a <b>Use</b> button when it can be used.</li>
 <li><b>Modes:</b> <b>Two devices</b> gives each player their own screen; the host gets a code and a link to send. The host's page runs the game, so keep it open (and the screen on). <b>Pass-and-play</b> hides each hand and tells you when to hand the device over. <b>Open hands</b> shows both hands for practice.</li>
-<li><b>First game tip:</b> Kids, fill the gaps on your current floor early, so your free movement card always has somewhere to go. Neighbor, play a ${C('Tsk Tsk')} every turn you can, and save your blockers for when the Kids are about to climb.</li>
+<li><b>First game tip:</b> Kids, fill the gaps on your current floor early, so your free movement card always has somewhere to go. Neighbor, play a ${C('Tsk Tsk')} or ${C('Floor It!')} every turn you can, and save your blockers for when the Kids are about to climb.</li>
 </ul>
 <div class="btnrow" style="margin-top:14px"><button class="pri" id="rOk">Got it!</button></div></div>`);$('rulesOv').classList.add('on');$('rulesBox').scrollTop=0;
   $('rulesBox').querySelectorAll('button[data-go]').forEach(b=>b.onclick=()=>{const t=document.getElementById(b.dataset.go);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});

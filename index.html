@@ -39,7 +39,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <header class="top">
-  <div><h1>SCAFFOLDING!</h1><div class="sub">A Saturday-morning showdown on the scaffolding · playtest build v4: both sides get a free movement card, 20-space track, cop +1 on each new floor</div></div>
+  <div><h1>SCAFFOLDING!</h1><div class="sub">A Saturday-morning showdown on the scaffolding · playtest build v5: both sides get a free movement card, 20-space track, cop +1 on each new floor</div></div>
   <div class="sp"></div>
   <button id="btnRules">Rules</button>
   <button id="btnNew">New game</button>
@@ -64,6 +64,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .plat.rot::after{content:"ROTTEN";position:absolute;inset:0;font:700 9px Inter,sans-serif;color:#ffe7c2;display:flex;align-items:center;justify-content:center;letter-spacing:.06em}
 .lad{position:absolute;bottom:14px;height:calc(100% + 2px);left:50%;width:34px;margin-left:-17px;border-left:5px solid var(--ladder);border-right:5px solid var(--ladder);background:repeating-linear-gradient(0deg,transparent 0 12px,var(--ladder) 12px 16px);z-index:1}
 .lad.blk{opacity:.35}
+.lad.port{border-color:#9aa7b4;background:repeating-linear-gradient(0deg,transparent 0 12px,#9aa7b4 12px 16px);width:30px;margin-left:-15px}
 .start{position:absolute;inset:14% 22% 16px;border:2px dashed #fff;background:#a6655b;color:#fff;font:700 13px Oswald,sans-serif;display:flex;align-items:center;justify-content:center}
 .tok{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:34px;height:40px;z-index:3;filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}
 .obs{position:absolute;top:4px;left:4px;right:4px;display:flex;gap:3px;flex-wrap:wrap;z-index:2}
@@ -269,7 +270,9 @@ const DEF=[
 ['K','Jump',3,'Movement','Move three spaces of your choosing.'],
 ['K','Wooden Plank',5,'Action','Place 1 scaffolding tile, move one space of your choosing.'],
 ['K','Extend-o-plank',2,'Action','Place 2 scaffolding tiles.'],
-['K','Portable Ladder',1,'Action',V],['K','Trampoline',1,'Action',V],['K','Pogo Stick',1,'Action',V],
+['K','Portable Ladder',1,'Status','Place a ladder between a middle-column tile (or rotten plank) and the tile or plank directly above it (from the 5th floor, up to the roof). Climbing it costs 1 move, like a built-in ladder. Stays until removed.'],
+['K','Trampoline',1,'Action',"Move up one floor from a middle column onto a tile or rotten plank. +2 Cop moves. The Neighbor's maximum hand size goes up by 1 for the rest of the game. Set aside out of play after use."],
+['K','Pogo Stick',1,'Action',"Move up one floor from a middle column onto a tile or rotten plank. +2 Cop moves. On the Kids' next turn, the Neighbor blindly picks one card from the Kids' hand: playing it is the Kids' whole turn (no free movement card). If it can't be played, it's discarded and the Kids' turn ends. Set aside out of play after use."],
 ['K','Lucky Dice',1,'Action','Move three spaces, +1 Cop move.'],
 ['K','Squirt Gun',1,'Action','Remove one active status, move 1 space.'],
 ['K','Block Party',1,'Status','The cop car cannot move for the next two turns.'],
@@ -301,8 +304,8 @@ const DEF=[
 ['K','Bodega Coffee',1,'Gear','Discard on your turn for +1 play.'],
 ['K','Bubble Chew',1,'Gear','Discard to pass through a rotten plank without stopping, +1 move when used.'],
 ['K','Extra-Strength Earwax',1,'Gear','Ignore all neighbor status cards until the end of your next turn, +1 play.'],
-['N','Tsk Tsk',8,'Movement','Move the cop car +1 space.'],
-['N','Floor It!',3,'Movement','Move the cop car +2 spaces.'],
+['N','Tsk Tsk',10,'Movement','Move the cop car +1 space.'],
+['N','Floor It!',4,'Movement','Move the cop car +2 spaces.'],
 ['N','Call 311',1,'Action','Advance the cop car two spaces.'],
 ['N','Walkie Talkie',1,'Action','Move the cop car +1 space.'],
 ['N','Community Reddit Thread',1,'Action','Move the cop car +1 space, +1 play.'],
@@ -325,7 +328,7 @@ const DEF=[
 ['N','Potted Plant',1,'Action','Remove one gear card of your choosing.'],
 ['N','Window Cleaners',1,'Action','Remove any active status card.'],
 ['N','Local Law 11',1,'Status','Required Facade Inspection: prevent use of installed building ladders for two turns.'],
-['N','Piraguas Cart',1,'Status','No "movement" cards can be played for the next two turns. This does not prevent the pogo stick, trampoline, or portable ladder.'],
+['N','Piraguas Cart',1,'Status','No "movement" cards can be played for the next two turns. This does not prevent the pogo stick or trampoline.'],
 ['N','Heatwave',1,'Status','Reduce movement of all kids cards by -1 for the next two turns.'],
 ['N','Neighborhood Landmark',1,'Status','Prevent use of any scaffolding tiles from the kids for two turns.'],
 ['N','Nap Time',1,'Status',"No scaffolding or rotten planks can be played for the kids' next two turns."],
@@ -342,7 +345,7 @@ const DEF=[
 ['N','Reading Glasses',1,'Gear','Your maximum hand size is increased by +1.'],
 ];
 const CD={}; DEF.forEach(([s,n,q,t,x])=>CD[n]={side:s,name:n,qty:q,type:t,text:x});
-const VERT=['Portable Ladder','Trampoline','Pogo Stick'];
+const VERT=['Trampoline','Pogo Stick'];
 const GONE=[...VERT,'Banana Peel'];
 const COPF=['Tsk Tsk','Floor It!','Call 311','Walkie Talkie','Community Reddit Thread','Caught Red Handed',"Help I've Fallen and I Can't Get Up!",'Trespassing!','Landlord','Falling Bricks'];
 const COPB=['Prank Call','Hide!',"You've Got Something on Your Shirt"];
@@ -493,10 +496,15 @@ function done(v){const r=pend;pend=null;S.pick=null;render();if(r)r(v)}
 
 // ================= MOVEMENT =================
 function walkable(k){if(k==='ROOF')return true;const[f,c]=pk(k);if(c===1||c===5)return true;if(active('Neighborhood Landmark'))return false;return S.tiles[k]!==null}
+// Portable Ladder (Kids status): a ladder from a middle-column space to the space above it.
+function portLad(){const s=stEntry('Portable Ladder');if(!s||!active('Portable Ladder'))return null;const[f,c]=pk(s.node);return {bot:s.node,top:f===5?'ROOF':key(f+1,c)}}
+function ladderSpots(){const st=stEntry('Portable Ladder');if(st)return [];return MID.filter(k=>{if(S.tiles[k]===null)return false;const[f,c]=pk(k);return f===5||S.tiles[key(f+1,c)]!==null})}
 function nbrs(k){
   if(k==='ROOF')return [];
   const[f,c]=pk(k),out=[];
   for(const d of[-1,1]){const cc=c+d;if(cc>=1&&cc<=5){const m=key(f,cc);if(walkable(m))out.push({to:m,cost:1,lad:null})}}
+  const pl=portLad();
+  if(pl){if(k===pl.bot&&walkable(pl.top))out.push({to:pl.top,cost:1,lad:null,port:true});if(k===pl.top&&walkable(pl.bot))out.push({to:pl.bot,cost:1,lad:null,port:true})}
   if(!active('Local Law 11')){
     if(c===ladCol(f))out.push({to:f===5?'ROOF':key(f+1,c),cost:1+(pizzaOn(f)?1:0),lad:f});
     if(f>1&&c===ladCol(f-1)&&walkable(key(f-1,c)))out.push({to:key(f-1,c),cost:1+(pizzaOn(f-1)?1:0),lad:f-1});
@@ -504,17 +512,17 @@ function nbrs(k){
   return out;
 }
 function stepOpts(){
-  const m=S.move;return nbrs(S.pos).map(o=>{let cost=o.cost;
+  const m=S.move;return nbrs(S.pos).filter(o=>!m.horiz||(o.lad===null&&!o.port)).map(o=>{let cost=o.cost;
     if(o.lad!==null&&pizzaOn(o.lad)&&m.hard)cost-=1;
     if(o.to!=='ROOF'){if(obsAt(o.to,'Construction Worker')&&!m.hard)return null;if(obsAt(o.to,'WiFi Cables')&&!m.hard)cost+=1}
     return cost<=m.left?{...o,cost}:null}).filter(Boolean);
 }
-async function moveKids(budget,isMoveCard){
+async function moveKids(budget,isMoveCard,horiz){
   if(isMoveCard&&S.pf>0){budget++;S.pf--;log('K','PF Flyers: +1 space.');if(S.pf===0){const g=S.gear.K.find(x=>x.n==='PF Flyers');if(g){S.gear.K=S.gear.K.filter(x=>x!==g);toDiscard('K',g)}}}
   if(active('Heatwave')){budget--;log('N','Phew, it\'s hot! Heatwave: -1 space.')}
   if(budget<=0){log('S','No movement left.');return}
   await passTo('K');
-  S.move={left:budget,hard:false,bubble:false};
+  S.move={left:budget,hard:false,bubble:false,horiz:!!horiz};
   if(!stepOpts().length){log('S','The kids have nowhere to move.');S.move=null;render();return}
   await new Promise(r=>{moveR=r;render()});
   S.move=null;render();
@@ -597,10 +605,11 @@ function canPlay(p,c){
   if(S.plays<=0)return false;
   if(p==='N'){if(active('Bed Bugs')&&d.type==='Action')return false;if(active('Locked Out')&&(d.type==='Status'||d.type==='Gear'))return false}
   if(VERT.includes(c.n)&&!vertTarget())return false;
+  if(c.n==='Portable Ladder'&&!ladderSpots().length)return false;
   return true;
 }
 // Forced plays (Flock of Pigeons) ignore timing and play-count rules; only a card with no possible effect is "unplayable".
-function forcedOK(c){const d=CD[c.n];if(d.type==='Reaction')return false;if(d.type==='Movement'&&active('Piraguas Cart'))return false;if(VERT.includes(c.n)&&!vertTarget())return false;return true}
+function forcedOK(c){const d=CD[c.n];if(d.type==='Reaction')return false;if(d.type==='Movement'&&active('Piraguas Cart'))return false;if(VERT.includes(c.n)&&!vertTarget())return false;if(c.n==='Portable Ladder'&&!ladderSpots().length)return false;return true}
 function canDiscard(p,c){if(S.phase!=='play'||S.turn!==p||busy||S.forced||S.naked||S.winner)return false;if(S.plays>0)return true;return !!(c&&CD[c.n].type==='Movement'&&!S.freeUsed)}
 
 // ================= REACTIONS =================
@@ -640,6 +649,7 @@ async function play(p,u){
     if(!countered){const res=await resolve(p,c);S.plays+=res.extra||0;stays=!!res.stays}
     else log('S',`${c.n} fizzles. Womp womp.`);
     if(!stays)toDiscard(p,c);
+    if(S.full===u){S.full=null;S.plays=0;S.freeUsed=true;log('S','That was the whole turn.')}
     if(p==='K'&&active('Noise Complaint')){log('N','Noise Complaint: cop +1.');await copMove(1)}
     await passTo(S.turn);
   }catch(e){if(!(e instanceof GameOver))throw e}
@@ -671,6 +681,11 @@ async function resolve(p,c){
       if(!k){log('S',`No space for ${n}.`);return{}}
       addStatus(p,n,{u:c.u,node:k});log('N',`${n} placed at ${label(k)}.`);return{stays:true}
     }
+    if(n==='Portable Ladder'){
+      const k=await pickNode('K','Place the Portable Ladder: pick its bottom space (a middle-column tile with a tile above it)',ladderSpots());
+      if(!k){log('S','No room for a ladder.');return{}}
+      addStatus(p,n,{u:c.u,node:k});log('K',`Kids prop a ladder up from ${label(k)} to ${label(pk(k)[0]===5?'ROOF':key(pk(k)[0]+1,pk(k)[1]))}!`);return{stays:true}
+    }
     if(n==='Empty Pizza Box'){
       const opts=[1,2,3,4,5].map(f=>key(f,ladCol(f)));
       const k=await pickNode('N','Place Empty Pizza Box on a ladder (pick the ladder\'s bottom space)',opts);
@@ -691,7 +706,14 @@ async function resolve(p,c){
     case 'Jump':await moveKids(3,true);return{};
     case 'Wooden Plank':await placeTile(1);await moveKids(1);return{};
     case 'Extend-o-plank':await placeTile(2);return{};
-    case 'Portable Ladder':case 'Trampoline':case 'Pogo Stick':{const t=vertTarget();if(t){await enter(t);if(t!=='ROOF'&&S.tiles[t]==='R')log('N','Landed on a rotten plank.')}else log('S','No valid landing space.');return{}}
+    case 'Pogo Stick':{const t=vertTarget();if(!t){log('S','No valid landing space.');return{}}
+      log('K','BOING BOING BOING!');await enter(t);
+      S.pogo=true;log('N','All that boinging woke the Neighbor. They pick the Kids\' whole next turn!');
+      await copMove(2);return{}}
+    case 'Trampoline':{const t=vertTarget();if(!t){log('S','No valid landing space.');return{}}
+      log('K','Kids launch off the trampoline!');await enter(t);
+      S.hmod.N+=1;log('N',"The Neighbor saw EVERYTHING. Their hand size goes up by 1 for the rest of the game.");
+      await copMove(2);return{}}
     case 'Lucky Dice':await moveKids(3);await copMove(1);return{};
     case 'Squirt Gun':{const s=await chooseStatus('K','Squirt Gun: remove a status',allStatus());if(s)dropStatus(s,'Squirt Gun');await moveKids(1);return{}}
     case 'Prank Call':await copMove(-1);return{};
@@ -734,7 +756,7 @@ async function resolve(p,c){
     case 'Rotten Plank':{if(active('Nap Time')){log('S','Nap Time: no planks can be placed.');return{}}
       const k=await pickNode('N','Place a rotten plank on an empty slot or on top of a scaffolding tile',MID.filter(k=>S.tiles[k]===null||(S.tiles[k]==='S'&&k!==S.pos)));if(k){const was=S.tiles[k];S.tiles[k]='R';log('N',was==='S'?`Sneaky! A tile at ${label(k)} gets swapped for a rotten plank.`:`Rotten plank at ${label(k)}.`)}return{}}
     case 'Building Violation':{const k=await pickNode('N','Remove a tile or rotten plank',MID.filter(k=>S.tiles[k]!==null&&k!==S.pos));
-      if(k){S.tiles[k]=null;for(const nm of Object.keys(OBS)){const s=stEntry(nm);if(s&&s.node===k)dropStatus(s,'tile removed')}log('N',`Tile removed at ${label(k)}.`)}return{}}
+      if(k){S.tiles[k]=null;for(const nm of Object.keys(OBS)){const s=stEntry(nm);if(s&&s.node===k)dropStatus(s,'tile removed')}{const pl=stEntry('Portable Ladder');if(pl){const[f2,c2]=pk(pl.node);if(pl.node===k||(f2<5&&key(f2+1,c2)===k))dropStatus(pl,'its tile was removed')}}log('N',`Tile removed at ${label(k)}.`)}return{}}
     case 'Flock of Pigeons':{undoLock();const pc=await pickCards('N','Flock of Pigeons: choose the card the Kids must play next',S.hand.K,1);if(pc&&pc[0]){S.forced=pc[0].u;log('N',`Kids must play ${pc[0].n} next turn.`)}return{}}
     case 'Naked Neighbor':S.naked=true;log('N','Kids must play a movement card next turn.');return{};
     case 'Rusty Telescope':{undoLock();const pc=await pickCards('N',"Rusty Telescope: discard one of the Kids' cards",S.hand.K,1);if(pc&&pc[0]){removeFromHand('K',pc[0].u);toDiscard('K',pc[0]);log('N',`Kids lose ${pc[0].n}.`)}return{extra:1}}
@@ -802,10 +824,21 @@ async function startTurn(){
   const p=S.turn;S.plays=1;S.acted=false;S.freeUsed=false;S.moved=0;selU=null;
   await passTo(p);
   if(S.skip[p]){S.skip[p]=false;log(p,p==='K'?'The kids got distracted by an ice cream truck. Turn skipped!':'The Neighbor is stuck on hold. Turn skipped!');S.plays=0;S.acted=true;render();return}
+  if(p==='K'&&S.pogo){S.pogo=false;
+    if(S.hand.K.length){
+      const order=shuffle([...S.hand.K]);
+      const v=await ask('N','Pogo Stick payback',"Pick one of the Kids' cards, face down. Whatever it is, playing it is their whole turn.",order.map((c,i)=>[`Card ${i+1}`,c.u]));
+      const c=S.hand.K.find(x=>x.u===v)||order[0];
+      await passTo('K');
+      S.freeUsed=true;S.full=c.u;
+      if(!forcedOK(c)){removeFromHand('K',c.u);toDiscard('K',c);S.full=null;log('N',`Pogo Stick payback: the Neighbor picked ${c.n}. It can't be played, so it's discarded and the Kids' turn ends.`);S.plays=0;S.acted=true;render();return}
+      S.forced=c.u;log('N',`Pogo Stick payback: the Neighbor picked ${c.n}. That's the Kids' whole turn.`);
+    }
+  }
   if(p==='K'&&S.forced){const c=S.hand.K.find(x=>x.u===S.forced);
     if(!c){S.forced=null}
     else if(!forcedOK(c)){removeFromHand('K',c.u);toDiscard('K',c);S.forced=null;log('N',`Flock of Pigeons: ${c.n} can't be played, so it's discarded and the turn is skipped.`);S.plays=0;S.acted=true;S.freeUsed=true;render();return}
-    else log('N',`Flock of Pigeons: Kids must play ${c.n} this turn, whatever kind of card it is.`)}
+    else if(S.full!==c.u)log('N',`Flock of Pigeons: Kids must play ${c.n} this turn, whatever kind of card it is.`)}
   if(p==='K'&&S.naked){if(!S.hand.K.some(c=>CD[c.n].type==='Movement')||active('Piraguas Cart')){S.naked=false;log('N','Naked Neighbor: no movement card, turn skipped.');S.plays=0;S.acted=true;S.freeUsed=true;render();return}}
   render();
 }
@@ -1028,7 +1061,7 @@ function render(){
       let obs='';for(const nm of Object.keys(OBS)){const s=stEntry(nm);if(s&&s.node===k)obs+=`<span class="${OBS[nm][1]}">${OBS[nm][0]}</span>`}
       if(c===ladCol(f)&&pizzaOn(f))obs+='<span class="pz">Pizza box</span>';
       h+=`<div class="cell ${sel?'sel':''}" data-k="${k}" ${sel?'role="button" tabindex="0"':''} aria-label="Floor ${f}, column ${c}">
-        ${c===ladCol(f)?`<div class="lad ${active('Local Law 11')?'blk':''}"></div>`:''}
+        ${c===ladCol(f)?`<div class="lad ${active('Local Law 11')?'blk':''}"></div>`:''}${(()=>{const pl=portLad();return pl&&pl.bot===k?'<div class="lad port"></div>':''})()}
         ${f===1&&c===5?'<div class="start">START</div>':''}
         <div class="plat ${t===null?'empty':t==='R'?'rot':''}"></div>
         ${obs?`<div class="obs">${obs}</div>`:''}
@@ -1163,13 +1196,14 @@ $('btnRules').onclick=()=>{
 <li><b>Empty slots</b> can't be stood on or crossed. Fill them with ${C('Wooden Plank')} or ${C('Extend-o-plank')}.</li>
 <li><b>Rotten planks</b> end your movement as soon as you step on one. ${C('Bubble Chew')} and ${C('Hard Hat')} get you past.</li>
 <li><b>Obstacles</b> the Neighbor places: ${C('Construction Worker')} blocks a space completely, ${C('WiFi Cables')} cost an extra step, ${C('Leaky AC Unit')} makes you discard a random card, and ${C('Empty Pizza Box')} makes a ladder cost 2.</li>
-<li><b>Vertical cards</b> (${C('Portable Ladder')}, ${C('Trampoline')}, ${C('Pogo Stick')}) jump straight up one floor from a middle column onto a tile. From the 5th floor they reach the roof. They're one-use: once played, discarded or cancelled, they leave the game.</li>
+<li><b>Going up fast:</b> ${C('Pogo Stick')} goes straight up one floor from a middle column, +2 cop moves, and wakes the Neighbor: on the Kids' next turn the Neighbor blindly picks one of their cards, and playing it is their whole turn. ${C('Trampoline')} goes straight up one floor for +2 cop moves, and the Neighbor's hand size goes up by 1 for the rest of the game. Both work from the 5th floor straight to the roof and leave the game once played, discarded or cancelled.</li>
+<li><b>${C('Portable Ladder')}</b> is a status: prop it between a middle-column tile and the tile above it, then climb it with normal movement (1 step), as often as you like. Local Law 11 doesn't stop it (it isn't installed), but it falls if a tile at either end is removed, and status-removing cards can take it away.</li>
 <li>The Neighbor can push the Kids back with cards like ${C('Bucket of Mop Water')}, ${C('Cracked Fire Hydrant')} and ${C('Banana Peel')}. ${C('Bacon-Egg-Cheese')} lets the Kids ignore a push.</li>
 </ul>
 
 <h3 id="r-cop">The cop car</h3>
 <ul>
-<li>The Neighbor moves the cop car forward with ${C('Tsk Tsk')} (+1, eight in the deck), ${C('Floor It!')} (+2, three in the deck) and bigger one-offs like ${C('Call 311')} (+2) and ${C("Help I've Fallen and I Can't Get Up!")} (+3).</li>
+<li>The Neighbor moves the cop car forward with ${C('Tsk Tsk')} (+1, ten in the deck), ${C('Floor It!')} (+2, four in the deck) and bigger one-offs like ${C('Call 311')} (+2) and ${C("Help I've Fallen and I Can't Get Up!")} (+3).</li>
 <li><b>Floor triggers:</b> the first time the Kids reach floors <b>2, 3, 4 and 5</b>, the cop car moves +1 (the trigger markers on the left of the building). Reaching the roof doesn't trigger it.</li>
 <li>The Kids fight back by pushing the cop car back (${C('Prank Call')}, ${C('Hide!')}) or blocking it (${C('Block Party')}, ${C('Traffic Jam')}, ${C('Sloppy Paperwork')}, ${C('These Are Not the Kids You Are Looking For')}). Blockers work on every kind of cop movement, floor triggers included.</li>
 </ul>

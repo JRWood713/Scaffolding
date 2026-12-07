@@ -394,6 +394,24 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('.cn'))e.prevent
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePeek();const el=document.activeElement;if((e.key==='Enter'||e.key===' ')&&el&&el.classList&&el.classList.contains('cn')){e.preventDefault();showPeek(el)}});
 addEventListener('scroll',hidePeek,{passive:true});
 
+// ================= UNDO =================
+// Snapshots of the game taken before each of the active player's plays this turn.
+// Undo is locked once a play reveals hidden information or involves the other player
+// (drawing, peeking, random discards, reshuffles, or the opponent being asked anything).
+let undoStack=[],inRefill=false;
+function undoSnap(label){if(S.phase!=='play'||S.winner)return;const c={...S,undoLabel:null};undoStack.push({label,st:JSON.stringify(c)});S.undoLabel=label}
+function undoLock(){if(undoStack.length){undoStack=[];S.undoLabel=null}}
+function canUndo(p){return S.phase==='play'&&!S.winner&&S.turn===p&&!busy&&!S.move&&!S.pick&&undoStack.length>0}
+function doUndo(){
+  const top=undoStack.pop();if(!top)return;
+  const keepLog=S.log;
+  S=JSON.parse(top.st);
+  S.log=keepLog;S.undoLabel=undoStack.length?undoStack[undoStack.length-1].label:null;
+  pend=null;moveR=null;selU=null;busy=false;
+  log(S.turn,`Undo! ${NM[S.turn]} take back ${top.label}.`);
+  render();
+}
+
 // ================= BOARD GEOMETRY =================
 const key=(f,c)=>f+'-'+c, pk=k=>k.split('-').map(Number);
 const ladCol=f=>f%2?1:5;
@@ -434,10 +452,10 @@ function pizzaOn(f){const s=stEntry('Empty Pizza Box');return s&&s.floor===f&&ac
 
 // ================= CARDS / DECKS =================
 function toDiscard(p,c){if(GONE.includes(c.n)){S.gone.push(c);log('S',`${c.n} is removed from the game.`)}else S.disc[p].push(c)}
-function draw(p){if(!S.deck[p].length){if(!S.disc[p].length)return null;S.deck[p]=shuffle(S.disc[p]);S.disc[p]=[];log('S',`${NM[p]} reshuffle their discard pile.`)}return S.deck[p].pop()}
+function draw(p){if(!inRefill)undoLock();if(!S.deck[p].length){if(!S.disc[p].length)return null;S.deck[p]=shuffle(S.disc[p]);S.disc[p]=[];log('S',`${NM[p]} reshuffle their discard pile.`)}return S.deck[p].pop()}
 function maxHand(p){let m=5+S.hmod[p];if(p==='N'){if(S.gear.N.some(g=>g.n==='Reading Glasses'))m++;if(active('Bodega Cat'))m--;if(active('Strategically Placed Donuts'))m-=S.debt}return Math.max(1,m)}
 function removeFromHand(p,u){const i=S.hand[p].findIndex(c=>c.u===u);return i<0?null:S.hand[p].splice(i,1)[0]}
-function randDiscard(p,why){if(!S.hand[p].length)return;const c=S.hand[p][Math.floor(Math.random()*S.hand[p].length)];removeFromHand(p,c.u);toDiscard(p,c);log(p==='K'?'N':'K',`${why}: ${NM[p]} discard ${c.n} (random).`)}
+function randDiscard(p,why){undoLock();if(!S.hand[p].length)return;const c=S.hand[p][Math.floor(Math.random()*S.hand[p].length)];removeFromHand(p,c.u);toDiscard(p,c);log(p==='K'?'N':'K',`${why}: ${NM[p]} discard ${c.n} (random).`)}
 
 function log(w,m){S.log.unshift({w,m});if(S.log.length>200)S.log.pop()}
 
@@ -456,7 +474,7 @@ async function ask(p,title,body,opts){
   await passTo(p);
   return waitPick({kind:'opts',p,title,body,opts});
 }
-function waitPick(d){return new Promise(r=>{pend=r;S.pick={...d,id:++pickSeq+Math.floor(Math.random()*1e6)*1000};render()})}
+function waitPick(d){if(d.p!==S.turn)undoLock();return new Promise(r=>{pend=r;S.pick={...d,id:++pickSeq+Math.floor(Math.random()*1e6)*1000};render()})}
 function cardHTML(c,cls=''){const d=CD[c.n];return `<button class="c ${d.side} ${cls}" data-u="${c.u}"><div class="hd">${esc(d.name)}</div><div class="ty ${d.type}">${d.type.toUpperCase()}</div><div class="tx">${esc(d.text)}</div></button>`}
 async function pickCards(p,title,cards,n,cancel){
   if(!cards.length)return [];
@@ -608,6 +626,7 @@ async function reactionWindow(p,name){
 
 // ================= PLAY =================
 async function play(p,u){
+  {const pc=S.hand[p].find(x=>x.u===u);if(pc&&p===S.turn)undoSnap(pc.n)}
   busy=true;selU=null;
   try{
     const c=removeFromHand(p,u);const d=CD[c.n];
@@ -625,7 +644,7 @@ async function play(p,u){
   }catch(e){if(!(e instanceof GameOver))throw e}
   busy=false;render();
 }
-async function discardCard(p,u){const c=removeFromHand(p,u);toDiscard(p,c);if(CD[c.n].type==='Movement'&&!S.freeUsed&&S.plays<=0)S.freeUsed=true;else{S.plays--;S.acted=true}selU=null;log(p,`${NM[p]} toss ${c.n} over their shoulder.`);render()}
+async function discardCard(p,u){{const pc=S.hand[p].find(x=>x.u===u);if(pc)undoSnap('tossing '+pc.n)}const c=removeFromHand(p,u);toDiscard(p,c);if(CD[c.n].type==='Movement'&&!S.freeUsed&&S.plays<=0)S.freeUsed=true;else{S.plays--;S.acted=true}selU=null;log(p,`${NM[p]} toss ${c.n} over their shoulder.`);render()}
 
 async function chooseStatus(p,title,list){
   if(!list.length){log('S','No status to remove.');return null}
@@ -683,10 +702,10 @@ async function resolve(p,c){
     case 'Noisy Neighbor':S.skip.N=true;log('K',"BANG BANG BANG upstairs! The Neighbor loses their next turn.");return{};
     case 'Leftover Halloween Candy':{const dr=[draw('K'),draw('K'),draw('K')].filter(Boolean);const k=await pickCards('K','Leftover Halloween Candy: keep one',dr,1);dr.forEach(x=>{if(k&&k[0]&&x.u===k[0].u)S.hand.K.push(x);else toDiscard('K',x)});return{extra:1}}
     case 'Chicken Over Rice':for(let i=0;i<2;i++){const x=draw('K');if(x)S.hand.K.push(x)}return{extra:1};
-    case 'Hotdog Cart':{const top=[];for(let i=0;i<3&&S.deck.N.length;i++)top.push(S.deck.N.pop());const order=[];
+    case 'Hotdog Cart':{undoLock();const top=[];for(let i=0;i<3&&S.deck.N.length;i++)top.push(S.deck.N.pop());const order=[];
       while(top.length){const pc=await pickCards('K',`Hotdog Cart: choose the card to go ${order.length?'next':'on top'} (drawn ${['first','second','third'][order.length]})`,top,1);const x=pc[0];top.splice(top.findIndex(y=>y.u===x.u),1);order.push(x)}
       for(let i=order.length-1;i>=0;i--)S.deck.N.push(order[i]);log('K','Kids rearranged the top of the Neighbor deck.');return{}}
-    case 'Cereal Box Periscope':{const pc=await pickCards('K',"Periscope: discard one of the Neighbor's cards",S.hand.N,1);if(pc&&pc[0]){removeFromHand('N',pc[0].u);toDiscard('N',pc[0]);log('K',`Neighbor loses ${pc[0].n}.`)}return{extra:1}}
+    case 'Cereal Box Periscope':{undoLock();const pc=await pickCards('K',"Periscope: discard one of the Neighbor's cards",S.hand.N,1);if(pc&&pc[0]){removeFromHand('N',pc[0].u);toDiscard('N',pc[0]);log('K',`Neighbor loses ${pc[0].n}.`)}return{extra:1}}
     case 'Movers':{const s=await chooseStatus('K','Movers: remove a status',allStatus());if(s)dropStatus(s,'Movers');randDiscard('N','Movers');return{}}
     case 'Package Delivery':{const gs=S.disc.K.filter(x=>CD[x.n].type==='Gear');const pc=await pickCards('K','Package Delivery: take back a gear card',gs,1);if(pc&&pc[0]){S.disc.K=S.disc.K.filter(x=>x.u!==pc[0].u);S.hand.K.push(pc[0])}else log('S','No used gear to take back.');return{}}
     case 'Local Law 126':{for(const s of [...S.st])if(OBS[s.n]||s.n==='Empty Pizza Box')dropStatus(s,'Local Law 126');for(const k of MID)if(S.tiles[k]==='R')S.tiles[k]='S';return{}}
@@ -714,9 +733,9 @@ async function resolve(p,c){
       const k=await pickNode('N','Place a rotten plank on an empty slot',MID.filter(k=>S.tiles[k]===null));if(k){S.tiles[k]='R';log('N',`Rotten plank at ${label(k)}.`)}return{}}
     case 'Building Violation':{const k=await pickNode('N','Remove a tile or rotten plank',MID.filter(k=>S.tiles[k]!==null&&k!==S.pos));
       if(k){S.tiles[k]=null;for(const nm of Object.keys(OBS)){const s=stEntry(nm);if(s&&s.node===k)dropStatus(s,'tile removed')}log('N',`Tile removed at ${label(k)}.`)}return{}}
-    case 'Flock of Pigeons':{const pc=await pickCards('N','Flock of Pigeons: choose the card the Kids must play next',S.hand.K,1);if(pc&&pc[0]){S.forced=pc[0].u;log('N',`Kids must play ${pc[0].n} next turn.`)}return{}}
+    case 'Flock of Pigeons':{undoLock();const pc=await pickCards('N','Flock of Pigeons: choose the card the Kids must play next',S.hand.K,1);if(pc&&pc[0]){S.forced=pc[0].u;log('N',`Kids must play ${pc[0].n} next turn.`)}return{}}
     case 'Naked Neighbor':S.naked=true;log('N','Kids must play a movement card next turn.');return{};
-    case 'Rusty Telescope':{const pc=await pickCards('N',"Rusty Telescope: discard one of the Kids' cards",S.hand.K,1);if(pc&&pc[0]){removeFromHand('K',pc[0].u);toDiscard('K',pc[0]);log('N',`Kids lose ${pc[0].n}.`)}return{extra:1}}
+    case 'Rusty Telescope':{undoLock();const pc=await pickCards('N',"Rusty Telescope: discard one of the Kids' cards",S.hand.K,1);if(pc&&pc[0]){removeFromHand('K',pc[0].u);toDiscard('K',pc[0]);log('N',`Kids lose ${pc[0].n}.`)}return{extra:1}}
     case 'Exterminator':{const pc=await pickCards('K','Exterminator: discard two cards',S.hand.K,2);(pc||[]).forEach(x=>{removeFromHand('K',x.u);toDiscard('K',x)});return{}}
     case 'Pigeon Seed':{const pc=await pickCards('N','Pigeon Seed: return a card from your discard',S.disc.N,1);if(pc&&pc[0]){S.disc.N=S.disc.N.filter(x=>x.u!==pc[0].u);S.hand.N.push(pc[0])}return{}}
     case 'Herb Garden':{S.hand.N.forEach(x=>toDiscard('N',x));S.hand.N=[];while(S.hand.N.length<maxHand('N')){const x=draw('N');if(!x)break;S.hand.N.push(x)}return{extra:1}}
@@ -728,6 +747,7 @@ async function resolve(p,c){
 
 // ================= GEAR USE =================
 async function useGear(p,g){
+  if(p===S.turn&&!S.move&&!busy)undoSnap('using '+g.n);else undoLock();
   const was=busy;busy=true;
   try{
     const n=g.n,rm=()=>{S.gear[p]=S.gear[p].filter(x=>x!==g);toDiscard(p,g)};
@@ -750,7 +770,7 @@ function gearUsable(p,g){
   return false;
 }
 async function payCW(){
-  const s=stEntry('Construction Worker');if(!s)return;busy=true;
+  const s=stEntry('Construction Worker');if(!s)return;if(S.turn==='K')undoSnap('paying off the Construction Worker');else undoLock();busy=true;
   try{const pc=await pickCards('K','Discard a card to remove the Construction Worker (hand size −1 permanently)',S.hand.K,1,'Never mind');
     if(pc&&pc[0]){removeFromHand('K',pc[0].u);toDiscard('K',pc[0]);S.hmod.K--;dropStatus(s,'Kids paid');}}catch(e){if(!(e instanceof GameOver))throw e}
   busy=false;render();
@@ -758,10 +778,11 @@ async function payCW(){
 
 // ================= TURN FLOW =================
 async function refillAll(){
-  for(const p of['K','N']){
+  undoStack=[];S.undoLabel=null;inRefill=true;
+  try{for(const p of['K','N']){
     while(S.hand[p].length<maxHand(p)){const x=draw(p);if(!x)break;S.hand[p].push(x)}
     if(S.hand[p].length>maxHand(p)){const n=S.hand[p].length-maxHand(p);const pc=await pickCards(p,`Hand limit is ${maxHand(p)}: discard ${n}`,S.hand[p],n);pc.forEach(x=>{removeFromHand(p,x.u);toDiscard(p,x)})}
-  }
+  }}finally{inRefill=false}
 }
 async function endTurn(){
   busy=true;
@@ -774,6 +795,7 @@ async function endTurn(){
   busy=false;render();
 }
 async function startTurn(){
+  undoStack=[];S.undoLabel=null;
   expire();
   const p=S.turn;S.plays=1;S.acted=false;S.freeUsed=false;S.moved=0;selU=null;
   await passTo(p);
@@ -803,6 +825,7 @@ function dispatch(p,a){
       case 'gear': {const g=S.gear.K.find(x=>x.u===a.u);if(p==='K'&&g&&gearUsable('K',g))useGear('K',g)}break;
       case 'end': if(S.turn===p&&S.acted&&!busy&&!S.winner)endTurn();break;
       case 'pay': if(p==='K'&&stEntry('Construction Worker')&&!busy)payCW();break;
+      case 'undo': if(canUndo(p))doUndo();break;
     }
   }catch(e){swallow(e)}
 }
@@ -1025,11 +1048,12 @@ function render(){
     tp+=`<div class="meta" style="color:var(--ink)">Plays left: <b>${Math.max(0,S.plays)}</b> · Free ${p==='K'?'movement':'Tsk Tsk'} card: <b>${S.freeUsed?'used':'available'}</b>${S.forced&&p==='K'?' · <b>Must play the Flock card</b>':''}${S.naked&&p==='K'?' · <b>Must play a movement card</b>':''}</div>`;
     if(!me&&mode==='online')tp+=`<div class="meta" style="color:var(--ink)"><b>Waiting for the ${NM[p]}...</b></div>`;
     if(S.move&&mine('K'))tp+=`<div class="prompt"><h3>Go go go! ${S.move.left} step${S.move.left===1?'':'s'} left</h3>Click a glowing space to hop there.${S.move.hard?' Hard Hat is on for the next space.':''}${S.move.bubble?' Bubble Chew is ready.':''}<div class="row"><button id="stopMv">That's far enough</button></div></div>`;
-    else if(me)tp+=`<div class="btnrow"><button class="pri" id="endT" ${(!S.acted||busy)?'disabled':''}>End turn</button>${p==='K'&&stEntry('Construction Worker')&&!busy?'<button id="payCW">Pay to remove Construction Worker</button>':''}</div>${!S.acted?'<div class="meta">Play or toss a card before you can end your turn.</div>':''}`;
+    else if(me)tp+=`<div class="btnrow"><button class="pri" id="endT" ${(!S.acted||busy)?'disabled':''}>End turn</button>${S.undoLabel&&!busy&&!S.move&&!S.pick?`<button id="undoB">↶ Undo ${esc(S.undoLabel)}</button>`:''}${p==='K'&&stEntry('Construction Worker')&&!busy?'<button id="payCW">Pay to remove Construction Worker</button>':''}</div>${!S.acted?'<div class="meta">Play or toss a card before you can end your turn.</div>':''}`;
   }
   $('turnPanel').innerHTML=tp;
   if($('stopMv'))$('stopMv').onclick=()=>act({t:'stop'},'K');
   if($('endT'))$('endT').onclick=()=>act({t:'end'},S.turn);
+  if($('undoB'))$('undoB').onclick=()=>act({t:'undo'},S.turn);
   if($('payCW'))$('payCW').onclick=()=>act({t:'pay'},'K');
   // prompt
   let pb='';
@@ -1160,6 +1184,7 @@ $('btnRules').onclick=()=>{
 <h3 id="r-app">Using this app</h3>
 <ul>
 <li><b>Play a card:</b> tap it in your hand, then <b>Play it!</b> or <b>Toss it</b>. Greyed-out cards can't be played right now. Press <b>End turn</b> when you're done.</li>
+<li><b>Undo:</b> changed your mind? <b>Undo</b> takes back your last card (tap again to go further back) until you end your turn. It isn't available after a play that drew cards, looked at hidden cards, picked something at random, or asked your opponent anything.</li>
 <li><b>Moving:</b> tap the glowing spaces one step at a time, then <b>That's far enough</b> to stop early. Placing tiles and obstacles works the same way: tap a glowing space.</li>
 <li><b>Reactions</b> pop up automatically for whoever holds one that applies. <b>Gear</b> shows a <b>Use</b> button when it can be used.</li>
 <li><b>Modes:</b> <b>Two devices</b> gives each player their own screen; the host gets a code and a link to send. The host's page runs the game, so keep it open (and the screen on). <b>Pass-and-play</b> hides each hand and tells you when to hand the device over. <b>Open hands</b> shows both hands for practice.</li>

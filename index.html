@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scaffolding!</title>
+<meta name="description" content="Scaffolding: a two-player Brooklyn board game. Kids race to the roof, the Grumpy Neighbor races to call the cops.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a scrappy summer-in-Brooklyn tabletop, played on the stoop.
+   IDEA: the physical board: a brick walkup wrapped in scaffolding, cop track at the curb.
+   PICTURE: the building itself is the playing surface, big and clickable.
+   COLOUR and TYPE: sky blue field, brick red, scaffold grey, ladder orange, curb yellow; Oswald + Inter.
+   LAYOUT: board left, turn panel right; hands below; stacks on phones. */
+:root{color-scheme:light dark;
+--sky:light-dark(#a9d9ef,#12212c);--bg2:light-dark(#d6eef8,#1a2c38);--ink:light-dark(#1b2a33,#e7eef2);--mut:light-dark(#4b6070,#9fb3c0);
+--brick:#8b3a48;--brickd:#6c2a37;--steel:#b7bcc2;--steeld:#7d848b;--ladder:#c8742e;--curb:#e1d98a;--curbd:#c3b25a;
+--kid:#2a7db0;--nb:#8b3a48;--card:light-dark(#ffffff,#22323e);--line:light-dark(#9db7c6,#3a5161);--hi:#ffd23a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sky);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:Oswald,Impact,sans-serif;font-weight:700;letter-spacing:.01em;margin:0}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+button.pri{background:var(--ink);color:var(--card)}
+button:disabled{opacity:.4;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px max(3vw,12px);background:var(--brick);color:#fff}
+.top h1{font-size:30px;line-height:1.05}
+.top .sub{font-size:13px;opacity:.85}
+.top .sp{flex:1}
+.top button{background:transparent;color:#fff;border-color:#fff;min-height:38px;font-size:13px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:16px max(3vw,12px);max-width:1340px;margin:0 auto}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="top">
+  <div><h1>SCAFFOLDING!</h1><div class="sub">A Saturday-morning showdown on the scaffolding · playtest build v3: both sides get a free movement card, 22-space track, cop +1 on each new floor</div></div>
+  <div class="sp"></div>
+  <button id="btnRules">Rules</button>
+  <button id="btnNew">New game</button>
+</header>
+
+<style>
+.boardcol{display:flex;flex-direction:column;gap:12px}
+.bld{position:relative;background:var(--brick);border-radius:6px 6px 0 0;padding:0 0 0 54px;box-shadow:inset 0 -6px 0 var(--brickd)}
+.roof{height:64px;margin-left:-54px;padding-left:54px;background:var(--sky);display:flex;align-items:center;justify-content:center;border:3px dashed #fff;border-bottom:0;border-radius:8px 8px 0 0;color:#fff;font-family:Oswald,sans-serif;font-size:26px;text-shadow:0 2px 0 rgba(0,0,0,.25);cursor:default}
+.roof.sel{background:color-mix(in srgb,var(--hi) 55%,var(--sky));cursor:pointer;color:var(--ink);text-shadow:none}
+.floor{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative;height:clamp(72px,11vw,104px)}
+.flab{position:absolute;left:-52px;top:0;bottom:0;width:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font:700 13px Oswald,sans-serif;gap:2px}
+.flab .trig{font:600 10px Inter,sans-serif;background:var(--curb);color:#1b2a33;border-radius:4px;padding:1px 4px}
+.cell{position:relative;border-left:4px solid var(--steel);background:
+  linear-gradient(180deg,transparent 18%,rgba(255,255,255,.0) 18%),
+  repeating-linear-gradient(0deg,rgba(0,0,0,.05) 0 6px,transparent 6px 12px)}
+.cell:last-child{border-right:4px solid var(--steel)}
+.cell::before{content:"";position:absolute;left:30%;right:30%;top:18%;bottom:34%;background:linear-gradient(#cdeaf6,#8fc7e0);border:3px solid #e9d6c9;border-radius:3px;opacity:.9}
+.plat{position:absolute;left:0;right:0;bottom:0;height:16px;background:var(--steel);border-top:2px solid #fff3;box-shadow:0 3px 0 var(--steeld)}
+.plat.empty{background:transparent;border:2px dashed #fff;box-shadow:none}
+.plat.rot{background:repeating-linear-gradient(90deg,#8a5a2b 0 10px,#6b4220 10px 13px);box-shadow:0 3px 0 #4a2c13}
+.plat.rot::after{content:"ROTTEN";position:absolute;inset:0;font:700 9px Inter,sans-serif;color:#ffe7c2;display:flex;align-items:center;justify-content:center;letter-spacing:.06em}
+.lad{position:absolute;bottom:14px;height:calc(100% + 2px);left:50%;width:34px;margin-left:-17px;border-left:5px solid var(--ladder);border-right:5px solid var(--ladder);background:repeating-linear-gradient(0deg,transparent 0 12px,var(--ladder) 12px 16px);z-index:1}
+.lad.blk{opacity:.35}
+.start{position:absolute;inset:14% 22% 16px;border:2px dashed #fff;background:#a6655b;color:#fff;font:700 13px Oswald,sans-serif;display:flex;align-items:center;justify-content:center}
+.tok{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:34px;height:40px;z-index:3;filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}
+.obs{position:absolute;top:4px;left:4px;right:4px;display:flex;gap:3px;flex-wrap:wrap;z-index:2}
+.obs span{font:700 10px Inter,sans-serif;padding:2px 5px;border-radius:4px;background:#1b2a33;color:#fff}
+.obs .cw{background:#e07b16}.obs .wf{background:#4b5bd6}.obs .ac{background:#2f8a8a}.obs .pz{background:#c23b3b}
+.cell.sel{cursor:pointer;background:color-mix(in srgb,var(--hi) 55%,transparent)}
+.cell.sel:hover{background:color-mix(in srgb,var(--hi) 80%,transparent)}
+.cell.sel .plat.empty{border-color:var(--hi);background:#ffd23a44}
+.track{display:grid;grid-template-columns:repeat(25,minmax(0,1fr));gap:3px;background:#2d3338;padding:8px;border-radius:0 0 8px 8px;border-top:6px solid #cfcfcf}
+.tsp{background:var(--curb);border-bottom:5px solid var(--curbd);min-height:46px;border-radius:3px;position:relative;display:flex;align-items:center;justify-content:center;font:700 9px Inter,sans-serif;color:#1b2a33;text-align:center;line-height:1.1;padding:2px}
+.tsp.end{background:#f1ebb1}
+.tsp svg{width:90%;max-width:40px;height:auto}
+.tsp .n{position:absolute;top:1px;right:3px;font-size:8px;opacity:.6}
+</style>
+<main class="wrap">
+<section class="boardcol" aria-label="Board">
+  <div class="bld" id="bld"></div>
+  <div class="track" id="track"></div>
+</section>
+
+<style>
+.side{display:flex;flex-direction:column;gap:12px}
+.panel{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.turnh{display:flex;align-items:center;gap:10px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;color:#fff;font:700 13px Oswald,sans-serif;letter-spacing:.03em}
+.pill.K{background:var(--kid)}.pill.N{background:var(--nb)}
+.turnh h2{font-size:22px}
+.meta{font-size:13px;color:var(--mut);margin:6px 0 10px}
+.prompt{border:3px solid var(--hi);border-radius:12px;padding:12px;background:color-mix(in srgb,var(--hi) 14%,var(--card))}
+.prompt h3{font-size:17px;margin-bottom:6px}
+.prompt .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:4px 8px;border-radius:8px;color:#fff;background:#56606a}
+.chip.K{background:var(--kid)}.chip.N{background:var(--nb)}
+.chip small{opacity:.8}
+.lbl{font:700 13px Oswald,sans-serif;letter-spacing:.03em;margin:0 0 6px;color:var(--mut)}
+.log{max-height:260px;overflow:auto;font-size:12.5px;display:flex;flex-direction:column;gap:3px}
+.log div{padding:3px 6px;border-radius:5px;background:color-mix(in srgb,var(--sky) 35%,transparent)}
+.log .K{border-left:4px solid var(--kid)}.log .N{border-left:4px solid var(--nb)}.log .S{border-left:4px solid #999}
+.decks{font-size:12.5px;color:var(--mut)}
+</style>
+<aside class="side">
+  <div class="panel" id="turnPanel"></div>
+  <div id="promptBox"></div>
+  <div class="panel"><div class="lbl">STATUSES IN PLAY</div><div class="chips" id="statusList"></div>
+    <div class="lbl" style="margin-top:12px">GEAR IN PLAY</div><div id="gearList" class="btnrow"></div></div>
+  <div class="panel"><div class="lbl">GAME LOG</div><div class="hint">Press and hold any underlined card name to see what it does.</div><div class="log" id="log"></div><div class="decks" id="decks" style="margin-top:8px"></div></div>
+</aside>
+</main>
+
+<style>
+.hands{padding:0 max(3vw,12px) 28px;max-width:1340px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.hand{background:var(--bg2);border-radius:14px;padding:12px}
+.hand h3{font-size:18px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.cards{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px}
+.c{flex:none;width:150px;min-height:200px;border-radius:10px;background:var(--card);border:2px solid transparent;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;text-align:left;padding:0;font-weight:400;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.c .hd{padding:8px 9px 6px;color:#fff;font:700 15px/1.05 Oswald,sans-serif;text-transform:uppercase;min-height:48px;display:flex;align-items:flex-end}
+.c.K .hd{background:var(--kid)}.c.N .hd{background:var(--nb)}
+.c .ty{font:700 10px Inter,sans-serif;letter-spacing:.08em;color:#fff;padding:2px 9px}
+.ty.Movement{background:#2f8f5b}.ty.Action{background:#d0742a}.ty.Status{background:#6b4fa3}.ty.Reaction{background:#c23b3b}.ty.Gear{background:#3f6f8f}
+.c .tx{padding:7px 9px;font-size:12px;line-height:1.35;color:var(--ink)}
+.c.on{border-color:var(--hi);transform:translateY(-4px);box-shadow:0 6px 0 var(--hi)}
+.c.dim{opacity:.55}
+.c.back{background:repeating-linear-gradient(45deg,var(--brick) 0 10px,var(--brickd) 10px 20px);cursor:default;align-items:center;justify-content:center;color:#fff;font:700 14px Oswald,sans-serif;min-height:120px;width:90px}
+.c.back.K{background:repeating-linear-gradient(45deg,var(--kid) 0 10px,#1f5f88 10px 20px)}
+.act{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:13px}
+</style>
+<section class="hands" id="hands"></section>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(15,25,32,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.ov.on{display:flex}
+.box{background:var(--card);color:var(--ink);border-radius:16px;padding:22px;max-width:760px;width:100%;max-height:90vh;overflow:auto}
+.box h2{font-size:30px;line-height:1.05;margin-bottom:8px}
+.box p{margin:6px 0 12px}
+.box .cards{flex-wrap:wrap;overflow:visible}
+.rules h3{font-size:18px;margin:14px 0 4px}
+.rules ul{margin:4px 0;padding-left:20px}
+.rules ol{margin:4px 0;padding-left:22px}.rules li{margin:4px 0}
+.rules h3{scroll-margin-top:8px;color:var(--brick)}
+.rsum{font-size:17px;background:var(--bg2);border:2px solid var(--ol);border-radius:12px;padding:10px 12px}
+.rnav{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}.rnav button{min-height:34px;font-size:13px;padding:0 10px}
+</style>
+<style>
+/* Saturday-morning cartoon skin: thick ink outlines, offset shadows, wobbly corners, bouncy motion. */
+:root{--ink:light-dark(#1d1a22,#f4f1ff);--ol:#1d1a22;--sky:light-dark(#7fd3ff,#1b1f4a);--bg2:light-dark(#fff6d6,#2a2f63);--card:light-dark(#ffffff,#33397a);
+--brick:#d9475a;--brickd:#a8323f;--kid:#1f8fe0;--nb:#e0405a;--hi:#ffe14a;--sun:#ffd23a;--mut:light-dark(#4a4560,#c9c3ea);--line:#1d1a22}
+body{font-family:Fredoka,"Comic Sans MS",system-ui,sans-serif;font-size:16px;
+ background:radial-gradient(circle at 92% 6%,var(--sun) 0 60px,transparent 61px),
+ radial-gradient(ellipse 90px 34px at 12% 14%,light-dark(#fff,#3a4190) 98%,transparent),radial-gradient(ellipse 60px 26px at 17% 11%,light-dark(#fff,#3a4190) 98%,transparent),
+ radial-gradient(ellipse 110px 36px at 70% 30%,light-dark(#ffffffcc,#3a419099) 98%,transparent),var(--sky);background-attachment:fixed}
+:root[data-theme=dark] body{--sun:#f3f0c8}
+h1,h2,h3,.disp,.pill,.lbl,.c .hd,.flab,.roof,.start,.tsp{font-family:"Luckiest Guy",Impact,sans-serif;letter-spacing:.03em;font-weight:400}
+.wobble-r{border-radius:16px 22px 14px 24px/22px 14px 24px 16px}
+button{font-family:Fredoka,sans-serif;font-weight:600;border:3px solid var(--ol);border-radius:14px 18px 12px 20px/18px 12px 20px 14px;box-shadow:3px 3px 0 var(--ol);background:#fff;color:#1d1a22;transition:transform .08s}
+button:hover:not(:disabled){transform:translate(-1px,-2px) rotate(-1deg);box-shadow:4px 5px 0 var(--ol)}
+button:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ol)}
+button.pri{background:var(--hi);color:#1d1a22}
+.top{background:var(--brick);border-bottom:5px solid var(--ol);box-shadow:0 5px 0 #0002}
+.top h1{font-size:40px;color:var(--hi);-webkit-text-stroke:2px var(--ol);text-shadow:3px 3px 0 var(--ol);transform:rotate(-2deg);display:inline-block}
+.top .sub{font-size:14px;opacity:1}
+.top button{background:#fff;color:#1d1a22;border-color:var(--ol)}
+.panel,.hand,.box,.prompt{border:3px solid var(--ol);box-shadow:5px 5px 0 var(--ol);border-radius:16px 22px 14px 24px/22px 14px 24px 16px}
+.prompt{background:#fffbe0;color:#1d1a22;animation:pop .35s ease-out}
+:root[data-theme=dark] .prompt{background:#4a4a20;color:#fff}
+.box{border-width:4px}
+.box h2{font-size:42px;color:var(--brick);-webkit-text-stroke:1.5px var(--ol);text-shadow:3px 3px 0 var(--ol);transform:rotate(-1.5deg)}
+.pill{border:2px solid var(--ol);font-size:15px;padding:2px 12px;box-shadow:2px 2px 0 var(--ol)}
+.turnh h2{font-size:28px}
+.lbl{font-size:16px;color:var(--brick)}
+.chip{border:2px solid var(--ol);border-radius:12px 16px 10px 18px;font-weight:600}
+.log div{background:light-dark(#fff,#2a2f63);border:2px solid var(--ol);border-radius:12px 16px 12px 4px;padding:4px 8px;font-size:13.5px}
+.log div:first-child{animation:pop .3s ease-out}
+/* board */
+.bld{border:4px solid var(--ol);border-bottom:0;box-shadow:6px 0 0 var(--ol);background:var(--brick);border-radius:10px 10px 0 0}
+.roof{border:4px dashed #fff;font-size:30px;color:var(--hi);-webkit-text-stroke:1.5px var(--ol);text-shadow:3px 3px 0 var(--ol)}
+.roof.sel{animation:glow 1s ease-in-out infinite alternate}
+.cell{border-left:5px solid #c9ced6}.cell:last-child{border-right:5px solid #c9ced6}
+.cell::before{border:3px solid var(--ol);background:linear-gradient(#e6f7ff,#8fd3f5);border-radius:6px 6px 3px 3px;box-shadow:inset 0 -6px 0 #6bbbe2}
+.plat{border:2px solid var(--ol);height:17px;border-radius:4px;background:#d2d6dc;box-shadow:0 3px 0 var(--ol)}
+.plat.empty{border:3px dashed #fff;background:#ffffff22}
+.plat.rot{background:repeating-linear-gradient(100deg,#a8682d 0 9px,#7a4518 9px 12px);border-color:var(--ol)}
+.plat.rot::after{content:"CREAK!";font-family:"Luckiest Guy",sans-serif;font-size:11px;color:#ffe7c2;letter-spacing:.08em;transform:rotate(-3deg)}
+.lad{border-left:6px solid var(--ladder);border-right:6px solid var(--ladder);filter:drop-shadow(2px 2px 0 var(--ol))}
+.start{align-items:flex-start;padding-top:3px;font-size:13px!important;border:3px solid var(--ol);background:#ff9f43;color:#fff;font-size:16px;-webkit-text-stroke:1px var(--ol);border-radius:10px 10px 2px 2px;box-shadow:3px 3px 0 var(--ol)}
+.flab{font-size:18px;-webkit-text-stroke:1px var(--ol)}
+.flab .trig{border:2px solid var(--ol);font-family:Fredoka,sans-serif;font-weight:700;background:var(--hi)}
+.obs span{border:2px solid var(--ol);border-radius:8px;font-family:Fredoka,sans-serif;font-size:11px;box-shadow:2px 2px 0 var(--ol)}
+.cell.sel{animation:glow .9s ease-in-out infinite alternate}
+.tok{width:58px;height:44px}
+.tok.bounce{animation:bounce .5s cubic-bezier(.3,1.6,.5,1)}
+.tok.wob{animation:wob .6s ease-in-out}
+.puff{position:absolute;left:50%;bottom:14px;width:60px;height:30px;margin-left:-30px;border-radius:50%;background:radial-gradient(circle,#fff 0 40%,#ffffff00 70%);z-index:2;animation:puff .7s ease-out forwards;pointer-events:none}
+.nbwin{position:absolute;left:30%;right:30%;top:18%;bottom:34%;z-index:1;display:flex;align-items:flex-end;justify-content:center;overflow:visible}
+.nbwin svg{width:86%;height:auto;max-height:100%}
+.bub{position:absolute;bottom:92%;left:50%;transform:translateX(-10%) rotate(-4deg);background:#fff;color:#1d1a22;border:3px solid var(--ol);border-radius:14px;padding:2px 8px;font:400 14px "Luckiest Guy",sans-serif;white-space:nowrap;box-shadow:2px 2px 0 var(--ol);z-index:4;animation:pop .4s ease-out}
+.bub::after{content:"";position:absolute;left:10px;bottom:-9px;border:6px solid transparent;border-top-color:var(--ol)}
+.nbwin.mad svg{animation:shake .4s ease-in-out infinite}
+.nbwin.furious svg{animation:shake .18s linear infinite}
+/* track */
+.track{border:4px solid var(--ol);border-top:6px solid #e8e8e8;box-shadow:6px 6px 0 var(--ol);background:#3a3f45;border-radius:0 0 14px 14px}
+.tsp{border:2px solid var(--ol);border-radius:6px;background:var(--curb);font-size:11px;color:#1d1a22}
+.tsp.end:last-child{background:#ff6b6b;color:#fff;-webkit-text-stroke:.6px var(--ol)}
+.tsp svg{max-width:52px;overflow:visible}
+.tsp .hop{animation:hop .55s cubic-bezier(.3,1.7,.5,1)}
+.tsp .siren .sl{animation:siren .35s steps(1) infinite}
+.tsp .siren .sl2{animation:siren .35s steps(1) infinite reverse}
+/* cards */
+.c{border:3px solid var(--ol)!important;box-shadow:4px 4px 0 var(--ol);border-radius:14px 18px 12px 20px/18px 12px 20px 14px;transition:transform .12s}
+.cards .c:nth-child(odd){transform:rotate(-1.2deg)}.cards .c:nth-child(even){transform:rotate(1.2deg)}
+.cards .c:hover{transform:translateY(-6px) rotate(0)}
+.c.on{transform:translateY(-10px) rotate(0)!important;box-shadow:4px 8px 0 var(--hi),4px 4px 0 var(--ol);outline:3px solid var(--hi)}
+.c .hd{font-size:18px;line-height:1;-webkit-text-stroke:.8px var(--ol);text-shadow:2px 2px 0 var(--ol);border-bottom:3px solid var(--ol)}
+.c .ty{font-family:Fredoka,sans-serif;border-bottom:3px solid var(--ol);font-size:11px}
+.c .tx{font-size:12.5px}
+.c.back{font-family:"Luckiest Guy",sans-serif;font-size:13px;-webkit-text-stroke:.6px var(--ol)}
+.hand h3{font-size:22px}
+@keyframes pop{0%{transform:scale(.85);opacity:0}70%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
+@keyframes glow{from{background:#ffe14a55}to{background:#ffe14acc}}
+@keyframes bounce{0%{transform:translate(-50%,-26px) scaleY(1.1)}60%{transform:translate(-50%,0) scale(1.15,.82)}100%{transform:translate(-50%,0) scale(1)}}
+@keyframes wob{0%,100%{transform:translateX(-50%) rotate(0)}20%{transform:translateX(-50%) rotate(-14deg)}40%{transform:translateX(-50%) rotate(12deg)}60%{transform:translateX(-50%) rotate(-8deg)}80%{transform:translateX(-50%) rotate(5deg)}}
+@keyframes puff{from{transform:scale(.4);opacity:1}to{transform:scale(1.8) translateY(-10px);opacity:0}}
+@keyframes hop{0%{transform:translateY(-14px) rotate(-8deg)}60%{transform:translateY(2px) rotate(3deg)}100%{transform:none}}
+@keyframes siren{0%{fill:#ff2d2d}50%{fill:#2d6bff}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px) rotate(-2deg)}75%{transform:translateX(2px) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+@media (max-width:700px){.track{grid-template-columns:repeat(13,minmax(0,1fr))!important}}
+.tsp.end{grid-column:span 2;font-size:12px;line-height:1.05}
+.tsp.end:last-child{-webkit-text-stroke:0!important;text-shadow:1px 1px 0 #1d1a22;font-size:11px}
+.tsp svg{transform:scale(1.35)}
+.cn{font-weight:700;text-decoration:underline dotted 2px;text-underline-offset:3px;cursor:help;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:4px}
+.cn:focus-visible{outline:3px solid var(--hi)}
+.cn.holding{background:var(--hi);color:#1d1a22}
+.chip .cn{text-decoration-color:#fff9}
+#peek{position:fixed;z-index:80;display:none;pointer-events:auto}
+#peek.on{display:block;animation:pop .2s ease-out}
+#peek .c{width:200px;min-height:0;cursor:default;transform:none!important}
+#peek .c .tx{font-size:14px;padding:10px 12px}
+#peek .who{font:600 12px Fredoka,sans-serif;margin-top:6px;background:var(--card);color:var(--ink);border:2px solid var(--ol);border-radius:10px;padding:3px 8px;box-shadow:2px 2px 0 var(--ol);display:inline-block}
+.hint{font-size:12.5px;color:var(--mut);margin:-2px 0 8px}
+</style>
+<div id="peek" role="dialog" aria-label="Card details"></div>
+<div class="ov" id="ov"><div class="box" id="ovBox"></div></div>
+<div class="ov" id="rulesOv" style="z-index:60"><div class="box" id="rulesBox"></div></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="car_old" viewBox="0 0 60 30"><path d="M6 20 L10 12 Q12 8 18 8 L40 8 Q46 8 49 13 L54 20 Q57 21 57 24 L57 25 L3 25 L3 23 Q3 20 6 20Z" fill="#f5f7fa" stroke="#1b2a33" stroke-width="1.5"/><rect x="18" y="10" width="9" height="7" rx="1" fill="#7fb3cf"/><rect x="30" y="10" width="10" height="7" rx="1" fill="#7fb3cf"/><rect x="10" y="18" width="44" height="3" fill="#2a4e8f"/><rect x="25" y="4" width="10" height="4" rx="1" fill="#d33"/><rect x="30" y="4" width="5" height="4" fill="#2a6fd3"/><circle cx="16" cy="25" r="4.5" fill="#1b2a33"/><circle cx="45" cy="25" r="4.5" fill="#1b2a33"/></symbol>
+  <symbol id="kid_old" viewBox="0 0 34 40"><circle cx="17" cy="9" r="7" fill="#f2c9a0" stroke="#1b2a33" stroke-width="1.5"/><path d="M10 6 Q17 -2 24 6 L24 8 L10 8Z" fill="#e0402c"/><rect x="8" y="16" width="18" height="14" rx="5" fill="#ffd23a" stroke="#1b2a33" stroke-width="1.5"/><rect x="10" y="29" width="5" height="10" rx="2" fill="#2a4e8f"/><rect x="19" y="29" width="5" height="10" rx="2" fill="#2a4e8f"/></symbol>
+</svg>
+
+<script>
+{
+// ================= DATA =================
+const TRACK=22, TRIG=[2,3,4,5];
+const V="Move upward one space, can only be used in the middle three columns. There must be a scaffolding tile or rotten plank to land on. When this card is played, discarded, or countered, set it aside out of play for the rest of the game.";
+const DEF=[
+// side,name,qty,type,text
+['K','Hop',6,'Movement','Move one space of your choosing.'],
+['K','Skip',5,'Movement','Move two spaces of your choosing.'],
+['K','Jump',3,'Movement','Move three spaces of your choosing.'],
+['K','Wooden Plank',5,'Action','Place 1 scaffolding tile, move one space of your choosing.'],
+['K','Extend-o-plank',2,'Action','Place 2 scaffolding tiles.'],
+['K','Portable Ladder',1,'Action',V],['K','Trampoline',1,'Action',V],['K','Pogo Stick',1,'Action',V],
+['K','Lucky Dice',1,'Action','Move three spaces, +1 Cop move.'],
+['K','Squirt Gun',1,'Action','Remove one active status, move 1 space.'],
+['K','Block Party',1,'Status','The cop car cannot move for the next two turns.'],
+['K','Bodega Cat',1,'Status',"Blindly choose 1 card from the neighbor's hand. They discard it and their hand size remains reduced until this status is destroyed/discarded."],
+['K','Bed Bugs',1,'Status','Neighbor cannot use action cards for the next two turns.'],
+['K','Delivery Guy',1,'Status','Neighbor cannot use reaction cards for the next two turns.'],
+['K','Locked Out',1,'Status','The Neighbor cannot play status or gear cards for their next two turns.'],
+['K','Traffic Jam',1,'Status','The cop car cannot move more than 1 space in a turn, lasts two turns.'],
+['K','Strategically Placed Donuts',1,'Status','When the cop car moves, the neighbor must discard a card from their hand or else that movement is cancelled. Do not refill these cards until this card leaves play. Lasts two turns.'],
+['K','Sloppy Paperwork',1,'Status','The next movement by the cop car is blocked, discard this card once triggered.'],
+['K','Prank Call',1,'Action','Move the cop car -1 space.'],
+['K','Hide!',1,'Action','Move the cop car -2 spaces.'],
+['K',"You've Got Something on Your Shirt",1,'Action',"Move the cop car -1 space. If it's 3 or fewer away from the end space, move it -2."],
+['K','Triple Dog Dare',1,'Action','+2 play, move the cop car +2 spaces.'],
+['K','Open Streets Day',1,'Action','The neighbor must discard a card of their choosing that moves the cop car if they have one, +1 play.'],
+['K','Noisy Neighbor',1,'Action',"Skip the neighbor's next turn."],
+['K','Leftover Halloween Candy',1,'Action','Draw three cards, choose one to add to your hand, discard the other two, +1 play.'],
+['K','Chicken Over Rice',1,'Action','Draw two cards, +1 play, discard down to max hand size at the end of your turn.'],
+['K','Hotdog Cart',1,'Action',"Look at the top three cards of the neighbor's deck, place them back on top in any order."],
+['K','Cereal Box Periscope',1,'Action',"Look at neighbor's hand, choose one card to discard, +1 play."],
+['K','Movers',1,'Action',"Remove one active status, blindly choose one card from the neighbor's hand for them to discard."],
+['K','Package Delivery',1,'Action','Add one used gear card back to your hand.'],
+['K','Local Law 126',1,'Action','Remove all non-scaffolding placed objects on the board. Replace rotten planks with scaffolding tiles.'],
+['K','I Know You Are But What Am I?',1,'Reaction','Counter target card as it is played, no effects occur.'],
+['K','These Are Not the Kids You Are Looking For',1,'Reaction',"Cancel a cop-movement card as it's played."],
+['K','Hard Hat',1,'Gear','Move through one scaffolding or rotten plank space without suffering any consequences, discard after use. Applies to status cards played on a space by the neighbor.'],
+['K','PF Flyers',1,'Gear','Add +1 space to your next two movement cards.'],
+['K','Bacon-Egg-Cheese',1,'Gear','Discard to ignore forced movement along the board, or a movement restricting status for a turn.'],
+['K','Bodega Coffee',1,'Gear','Discard on your turn for +1 play.'],
+['K','Bubble Chew',1,'Gear','Discard to pass through a rotten plank without stopping, +1 move when used.'],
+['K','Extra-Strength Earwax',1,'Gear','Ignore all neighbor status cards until the end of your next turn, +1 play.'],
+['N','Tsk Tsk',8,'Movement','Move the cop car +1 space.'],
+['N','Call 311',1,'Action','Advance the cop car two spaces.'],
+['N','Walkie Talkie',1,'Action','Move the cop car +1 space.'],
+['N','Community Reddit Thread',1,'Action','Move the cop car +1 space, +1 play.'],
+['N','Caught Red Handed',1,'Action','Move cop car +1 space, +2 spaces if the kids are on floor 3 or higher.'],
+['N',"Help I've Fallen and I Can't Get Up!",1,'Action','Move the cop car +3 spaces, discard a card.'],
+['N','Trespassing!',1,'Action','Move the cop car +1 for each space the kids moved through last turn, max of 3 spaces.'],
+['N','Landlord',1,'Action','Remove one status card of your choosing, +1 Cop move.'],
+['N','Falling Bricks',1,'Action','Force kids to move one scaffolding direction of your choosing. Cannot be used to move the kids onto an empty space. Can move down a ladder. +1 Cop move.'],
+['N','Cracked Fire Hydrant',1,'Action','Force kids to move one scaffolding direction of your choosing. Cannot be used to move the kids onto an empty space. Can move down a ladder.'],
+['N','Bucket of Mop Water',1,'Action','Move the kids backwards two spaces, including down a ladder. Rotten planks do still stop movement.'],
+['N','Banana Peel',1,'Action','Move the kids straight down one floor. There must be a scaffolding tile or rotten plank for them to land on. Remove this card from the game after it is played, discarded, or cancelled.'],
+['N','Rotten Plank',2,'Action','Place a rotten plank tile on the board.'],
+['N','Building Violation',1,'Action',"Remove 1 scaffolding tile or rotten plank from the board that the kids aren't standing on."],
+['N','Flock of Pigeons',1,'Action',"Choose one card from the kid's hand, they must automatically play it as their next turn. If unplayable, discard that card and their turn is skipped."],
+['N','Naked Neighbor',1,'Action','Kids MUST play a movement card on their next turn. If they do not have one, their turn is skipped.'],
+['N','Rusty Telescope',1,'Action',"Look at kids hand, choose one card to discard, +1 play."],
+['N','Exterminator',1,'Action','The Kids discard two cards of their choosing.'],
+['N','Pigeon Seed',1,'Action','Return one card from the discard to your hand.'],
+['N','Herb Garden',1,'Action','Discard your hand, draw new cards, +1 play.'],
+['N','Potted Plant',1,'Action','Remove one gear card of your choosing.'],
+['N','Window Cleaners',1,'Action','Remove any active status card.'],
+['N','Local Law 11',1,'Status','Required Facade Inspection: prevent use of installed building ladders for two turns.'],
+['N','Piraguas Cart',1,'Status','No "movement" cards can be played for the next two turns. This does not prevent the pogo stick, trampoline, or portable ladder.'],
+['N','Heatwave',1,'Status','Reduce movement of all kids cards by -1 for the next two turns.'],
+['N','Neighborhood Landmark',1,'Status','Prevent use of any scaffolding tiles from the kids for two turns.'],
+['N','Nap Time',1,'Status',"No scaffolding or rotten planks can be played for the kids' next two turns."],
+['N','Noise Complaint',1,'Status','For the next turn, each card played by the kids moves the cop car +1.'],
+['N','Rent Stabilized Apartment',1,'Status','The cop car cannot be moved backwards, active until removed.'],
+['N','Construction Worker',1,'Status','Pick a scaffolding tile, this space cannot be passed through. Kids may remove this by discarding 1 card at any time; their hand size remains reduced by 1 permanently.'],
+['N','WiFi Cables',1,'Status','Pick a scaffolding tile, that space now requires 1 extra movement to pass through.'],
+['N','Leaky AC Unit',1,'Status','Place on any space. Whenever the Kids move onto or through it, they discard 1 card of your blind choosing. Lasts until removed.'],
+['N','Empty Pizza Box',1,'Status','Place on a built-in ladder space, climbing this ladder costs +1 move.'],
+['N','Get Summerschooled!',1,'Reaction','Counter target card as it is played, no effects occur.'],
+['N','Call for Backup',1,'Reaction','Cancel target card that moves the cop car backwards.'],
+['N','Coal for Christmas',1,'Reaction',"Cancel a gear card as it's played."],
+['N',"Rusty Sheriff's Badge",1,'Gear','One-time-use, double the movement of the cop car. Can be applied to the new floor cop car movement trigger.'],
+['N','Reading Glasses',1,'Gear','Your maximum hand size is increased by +1.'],
+];
+const CD={}; DEF.forEach(([s,n,q,t,x])=>CD[n]={side:s,name:n,qty:q,type:t,text:x});
+const VERT=['Portable Ladder','Trampoline','Pogo Stick'];
+const GONE=[...VERT,'Banana Peel'];
+const COPF=['Tsk Tsk','Call 311','Walkie Talkie','Community Reddit Thread','Caught Red Handed',"Help I've Fallen and I Can't Get Up!",'Trespassing!','Landlord','Falling Bricks'];
+const COPB=['Prank Call','Hide!',"You've Got Something on Your Shirt"];
+const TWO=['Block Party','Bed Bugs','Delivery Guy','Locked Out','Traffic Jam','Strategically Placed Donuts','Local Law 11','Piraguas Cart','Heatwave','Neighborhood Landmark','Nap Time'];
+const OBS={'Construction Worker':['CW','cw'],'WiFi Cables':['WiFi','wf'],'Leaky AC Unit':['Leaky AC','ac']};
+const NM={K:'Kids',N:'Neighbor'}; const OT={K:'N',N:'K'};
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const $=id=>document.getElementById(id);
+
+
+// ================= CARTOON BITS =================
+const pickQ=a=>a[Math.floor(Math.random()*a.length)];
+function carSVG(siren){return `<svg viewBox="0 0 70 40" class="${siren?'siren':''}"><g stroke="#1d1a22" stroke-width="2.5" stroke-linejoin="round">
+<rect x="27" y="2" width="7" height="6" rx="2" class="sl" fill="#ff2d2d"/><rect x="34" y="2" width="7" height="6" rx="2" class="sl2" fill="#2d6bff"/>
+<path d="M6 26 Q6 18 14 17 L20 9 Q23 6 28 6 L44 6 Q49 6 52 10 L57 17 Q65 18 65 26 L65 30 L6 30Z" fill="#fff"/>
+<path d="M8 24 L63 24" stroke-width="5" stroke="#1f5fd0"/>
+<path d="M22 16 L26 10 L35 10 L35 16Z" fill="#bfe9ff"/><path d="M38 10 L46 10 L51 16 L38 16Z" fill="#bfe9ff"/>
+<circle cx="30" cy="13.5" r="3" fill="#fff"/><circle cx="43" cy="13.5" r="3" fill="#fff"/></g>
+<circle cx="31" cy="14" r="1.4" fill="#1d1a22"/><circle cx="44" cy="14" r="1.4" fill="#1d1a22"/>
+<g stroke="#1d1a22" stroke-width="2.5"><circle cx="18" cy="31" r="6" fill="#2b2b33"/><circle cx="53" cy="31" r="6" fill="#2b2b33"/></g>
+<circle cx="18" cy="31" r="2" fill="#ccc"/><circle cx="53" cy="31" r="2" fill="#ccc"/></svg>`}
+function kidsSVG(){const k=(x,cap,shirt,s)=>`<g transform="translate(${x} ${s?2:0})" stroke="#1d1a22" stroke-width="2"><rect x="3" y="20" width="14" height="13" rx="5" fill="${shirt}"/><circle cx="10" cy="13" r="7.5" fill="#f6c89f"/><path d="M2.5 11 Q10 2 17.5 11Z" fill="${cap}"/><path d="M15 10 L21 11" stroke="${cap}" stroke-width="3"/><line x1="7" y1="33" x2="7" y2="40"/><line x1="13" y1="33" x2="13" y2="40"/></g><circle cx="${x+8}" cy="${(s?2:0)+14}" r="1.1" fill="#1d1a22"/><circle cx="${x+12.5}" cy="${(s?2:0)+14}" r="1.1" fill="#1d1a22"/><path d="M${x+8} ${(s?2:0)+17.5} Q${x+10.5} ${(s?2:0)+20} ${x+13} ${(s?2:0)+17.5}" stroke="#1d1a22" stroke-width="1.4" fill="none"/>`;
+ return `<svg viewBox="0 0 64 42" overflow="visible">${k(0,'#e0402c','#ffe14a',1)}${k(22,'#1f8fe0','#7be07b',0)}${k(43,'#9b5de5','#ff9f43',1)}</svg>`}
+function nbSVG(m){const face=m==='furious'?'#ff6b6b':m==='mad'?'#ffb38a':'#f3cfae';
+ const brow=m==='grump'?'M14 15 L22 17 M38 17 L46 15':'M13 13 L23 18 M37 18 L47 13';
+ const mouth=m==='furious'?'<path d="M21 34 Q30 26 39 34 Z" fill="#7a1020"/>':m==='mad'?'<path d="M22 33 Q30 28 38 33" fill="none"/>':'<path d="M23 32 L37 32" fill="none"/>';
+ const steam=m==='furious'?'<g fill="#fff" stroke="#1d1a22" stroke-width="1.5"><circle cx="4" cy="6" r="4"/><circle cx="56" cy="6" r="4"/><circle cx="1" cy="-1" r="2.6"/><circle cx="59" cy="-1" r="2.6"/></g>':'';
+ return `<svg viewBox="-2 -6 64 50" overflow="visible">${steam}<g stroke="#1d1a22" stroke-width="2.2"><path d="M10 44 Q10 34 30 34 Q50 34 50 44Z" fill="#8fd18f"/><ellipse cx="30" cy="22" rx="17" ry="18" fill="${face}"/><circle cx="12" cy="22" r="3.5" fill="${face}"/><circle cx="48" cy="22" r="3.5" fill="${face}"/>
+ <g fill="#ff9ec7"><rect x="17" y="2" width="7" height="6" rx="3"/><rect x="26.5" y="0" width="7" height="6" rx="3"/><rect x="36" y="2" width="7" height="6" rx="3"/></g>
+ <circle cx="23" cy="22" r="3.4" fill="#fff"/><circle cx="37" cy="22" r="3.4" fill="#fff"/><path d="${brow}" stroke-width="3"/>${mouth}</g><circle cx="23.5" cy="22.5" r="1.5" fill="#1d1a22"/><circle cx="36.5" cy="22.5" r="1.5" fill="#1d1a22"/></svg>`}
+function nbMood(){const r=S.cop/TRACK,hi=S.pos==='ROOF'||pk(S.pos)[0]>=4;return r>=.65||(hi&&r>=.4)?'furious':r>=.3||hi?'mad':'grump'}
+const NB_SAYS={grump:['Hmph.','Kids these days...','Get off my scaffold!'],mad:['HEY!','I SEE YOU!','I\'m calling 311!'],furious:['OFFICER!!','THAT\'S IT!','GRRRAAAH!']};
+let lastCop=0,lastPos=null,nbLine='';
+
+// ================= CARD PEEK =================
+const CN_RE=new RegExp('(?<![A-Za-z])('+Object.keys(CD).sort((a,b)=>b.length-a.length).map(n=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![A-Za-z])','g');
+function linkCards(raw){let out='',last=0;raw=String(raw);for(const m of raw.matchAll(CN_RE)){out+=esc(raw.slice(last,m.index))+`<span class="cn" tabindex="0" data-card="${esc(m[1])}">${esc(m[1])}</span>`;last=m.index+m[1].length}return out+esc(raw.slice(last))}
+let holdT=null,holdEl=null;
+function showPeek(el){const n=el.dataset.card,d=CD[n];if(!d)return;const pk2=$('peek');
+  pk2.innerHTML=`<div class="c ${d.side}"><div class="hd">${esc(d.name)}</div><div class="ty ${d.type}">${d.type.toUpperCase()}</div><div class="tx">${esc(d.text)}</div></div><div class="who">${NM[d.side]} card${d.qty>1?' · '+d.qty+' in deck':''} · tap anywhere to close</div>`;
+  pk2.classList.add('on');const r=el.getBoundingClientRect(),w=pk2.offsetWidth,h=pk2.offsetHeight;
+  let x=r.left+r.width/2-w/2,y=r.top-h-10;if(y<8)y=r.bottom+10;x=Math.max(8,Math.min(x,innerWidth-w-8));y=Math.max(8,Math.min(y,innerHeight-h-8));
+  pk2.style.left=x+'px';pk2.style.top=y+'px'}
+function hidePeek(){$('peek').classList.remove('on')}
+function endHold(){clearTimeout(holdT);holdT=null;if(holdEl)holdEl.classList.remove('holding');holdEl=null}
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('.cn');if(!e.target.closest('#peek'))hidePeek();if(!el)return;endHold();holdEl=el;el.classList.add('holding');holdT=setTimeout(()=>{showPeek(el);endHold()},350)});
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,endHold));
+document.addEventListener('pointermove',e=>{if(holdEl&&!holdEl.contains(document.elementFromPoint(e.clientX,e.clientY)))endHold()});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.cn'))e.preventDefault()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePeek();const el=document.activeElement;if((e.key==='Enter'||e.key===' ')&&el&&el.classList&&el.classList.contains('cn')){e.preventDefault();showPeek(el)}});
+addEventListener('scroll',hidePeek,{passive:true});
+
+// ================= BOARD GEOMETRY =================
+const key=(f,c)=>f+'-'+c, pk=k=>k.split('-').map(Number);
+const ladCol=f=>f%2?1:5;
+function idx(k){if(k==='ROOF')return 25;const[f,c]=pk(k);return (f-1)*5+(f%2?5-c:c-1)}
+const ALL=[];for(let f=1;f<=5;f++)for(let c=1;c<=5;c++)ALL.push(key(f,c));
+const MID=ALL.filter(k=>[2,3,4].includes(pk(k)[1]));
+
+// ================= STATE =================
+let S, mode='hidden', hidden=true, viewer='K', busy=false, uidc=0, pend=null, moveR=null, pickSeq=0, selU=null, ovKind='', ovPick=0, winShown=null;
+let seat=null, isHost=true, db=null, code=null, gameRef=null, movesRef=null, unsubG=null, unsubM=null, lastSeq=0, lastMoveN=0, myMoveN=0, writing=false, dirty=false, lastSent='', sending=false, sendT=null, netMsg='';
+const mine=p=>mode==='open'||(mode==='hidden'?viewer===p:seat===p);
+const swallow=e=>{if(!(e instanceof GameOver))throw e};
+class GameOver extends Error{}
+function inst(n){return {u:++uidc,n}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newState(){
+  const deck=s=>shuffle(DEF.filter(d=>d[0]===s).flatMap(d=>Array.from({length:d[2]},()=>inst(d[1]))));
+  S={deck:{K:deck('K'),N:deck('N')},disc:{K:[],N:[]},gone:[],hand:{K:[],N:[]},gear:{K:[],N:[]},
+    gid:Math.random().toString(36).slice(2),tiles:Object.fromEntries(MID.map(k=>[k,null])),st:[],pos:key(1,5),maxF:1,cop:0,t:0,turn:'K',
+    plays:0,acted:false,freeUsed:false,moved:0,lastMoved:0,skip:{K:false,N:false},forced:null,naked:false,
+    hmod:{K:0,N:0},debt:0,pf:0,earwax:-1,bec:null,winner:null,log:[],phase:'setup',move:null,pick:null,sel:null};
+  return S;
+}
+const other=p=>OT[p];
+
+// ================= STATUS HELPERS =================
+function stEntry(n){return S.st.find(s=>s.n===n)}
+function active(n){const s=stEntry(n);if(!s)return false;
+  if(s.exp!==null&&S.t>=s.exp)return false;
+  if(s.owner==='N'&&S.earwax>S.t)return false;
+  if(S.bec&&S.bec.n===n&&S.bec.until>S.t)return false;
+  return true}
+function addStatus(p,n,extra={}){const exp=TWO.includes(n)?S.t+4:n==='Noise Complaint'?S.t+2:null;S.st.push({n,owner:p,exp,u:extra.u,...extra})}
+function dropStatus(s,why){S.st=S.st.filter(x=>x!==s);toDiscard(s.owner,{u:s.u,n:s.n});if(s.n==='Strategically Placed Donuts')S.debt=0;log('S',`${s.n} leaves play${why?' ('+why+')':''}.`)}
+function expire(){for(const s=[...S.st];s.length;){const x=s.shift();if(x.exp!==null&&S.t>=x.exp)dropStatus(x,'expired')}}
+function obsAt(k,n){const s=stEntry(n);return s&&s.node===k&&active(n)}
+function pizzaOn(f){const s=stEntry('Empty Pizza Box');return s&&s.floor===f&&active('Empty Pizza Box')}
+
+// ================= CARDS / DECKS =================
+function toDiscard(p,c){if(GONE.includes(c.n)){S.gone.push(c);log('S',`${c.n} is removed from the game.`)}else S.disc[p].push(c)}
+function draw(p){if(!S.deck[p].length){if(!S.disc[p].length)return null;S.deck[p]=shuffle(S.disc[p]);S.disc[p]=[];log('S',`${NM[p]} reshuffle their discard pile.`)}return S.deck[p].pop()}
+function maxHand(p){let m=5+S.hmod[p];if(p==='N'){if(S.gear.N.some(g=>g.n==='Reading Glasses'))m++;if(active('Bodega Cat'))m--;if(active('Strategically Placed Donuts'))m-=S.debt}return Math.max(1,m)}
+function removeFromHand(p,u){const i=S.hand[p].findIndex(c=>c.u===u);return i<0?null:S.hand[p].splice(i,1)[0]}
+function randDiscard(p,why){if(!S.hand[p].length)return;const c=S.hand[p][Math.floor(Math.random()*S.hand[p].length)];removeFromHand(p,c.u);toDiscard(p,c);log(p==='K'?'N':'K',`${why}: ${NM[p]} discard ${c.n} (random).`)}
+
+function log(w,m){S.log.unshift({w,m});if(S.log.length>200)S.log.pop()}
+
+// ================= UI PRIMITIVES =================
+let ovResolve=null;
+function overlay(html,kind=''){ovKind=kind;$('ovBox').innerHTML=html;$('ov').classList.add('on')}
+function closeOv(){ovKind='';$('ov').classList.remove('on')}
+async function passTo(p){
+  if(mode!=='hidden'){viewer=p;return}
+  if(viewer===p)return;
+  viewer=null;render();
+  await new Promise(r=>{overlay(`<h2>Psst! Pass it to the ${NM[p]}!</h2><p>${NM[other(p)]}, cover your eyes. No peeking! ${NM[p]}, tap when you've got it.</p><div class="btnrow"><button class="pri" id="passOk">${p==='K'?'Kids are ready!':'Neighbor is ready. Hmph.'}</button></div>`);$('passOk').onclick=()=>{closeOv();r()}});
+  viewer=p;render();
+}
+async function ask(p,title,body,opts){
+  await passTo(p);
+  return waitPick({kind:'opts',p,title,body,opts});
+}
+function waitPick(d){return new Promise(r=>{pend=r;S.pick={...d,id:++pickSeq+Math.floor(Math.random()*1e6)*1000};render()})}
+function cardHTML(c,cls=''){const d=CD[c.n];return `<button class="c ${d.side} ${cls}" data-u="${c.u}"><div class="hd">${esc(d.name)}</div><div class="ty ${d.type}">${d.type.toUpperCase()}</div><div class="tx">${esc(d.text)}</div></button>`}
+async function pickCards(p,title,cards,n,cancel){
+  if(!cards.length)return [];
+  await passTo(p);
+  const v=await waitPick({kind:'cards',p,title,cards:cards.map(c=>({u:c.u,n:c.n})),n:Math.min(n,cards.length),cancel:cancel||null});
+  if(v===null||v===undefined)return cancel?null:[];
+  return cards.filter(c=>v.includes(c.u));
+}
+async function pickNode(p,title,nodes,cancel){
+  if(!nodes.length)return null;
+  await passTo(p);
+  return waitPick({kind:'node',node:true,p,title,nodes,cancel:cancel||null});
+}
+function done(v){const r=pend;pend=null;S.pick=null;render();if(r)r(v)}
+
+// ================= MOVEMENT =================
+function walkable(k){if(k==='ROOF')return true;const[f,c]=pk(k);if(c===1||c===5)return true;if(active('Neighborhood Landmark'))return false;return S.tiles[k]!==null}
+function nbrs(k){
+  if(k==='ROOF')return [];
+  const[f,c]=pk(k),out=[];
+  for(const d of[-1,1]){const cc=c+d;if(cc>=1&&cc<=5){const m=key(f,cc);if(walkable(m))out.push({to:m,cost:1,lad:null})}}
+  if(!active('Local Law 11')){
+    if(c===ladCol(f))out.push({to:f===5?'ROOF':key(f+1,c),cost:1+(pizzaOn(f)?1:0),lad:f});
+    if(f>1&&c===ladCol(f-1)&&walkable(key(f-1,c)))out.push({to:key(f-1,c),cost:1+(pizzaOn(f-1)?1:0),lad:f-1});
+  }
+  return out;
+}
+function stepOpts(){
+  const m=S.move;return nbrs(S.pos).map(o=>{let cost=o.cost;
+    if(o.lad!==null&&pizzaOn(o.lad)&&m.hard)cost-=1;
+    if(o.to!=='ROOF'){if(obsAt(o.to,'Construction Worker')&&!m.hard)return null;if(obsAt(o.to,'WiFi Cables')&&!m.hard)cost+=1}
+    return cost<=m.left?{...o,cost}:null}).filter(Boolean);
+}
+async function moveKids(budget,isMoveCard){
+  if(isMoveCard&&S.pf>0){budget++;S.pf--;log('K','PF Flyers: +1 space.');if(S.pf===0){const g=S.gear.K.find(x=>x.n==='PF Flyers');if(g){S.gear.K=S.gear.K.filter(x=>x!==g);toDiscard('K',g)}}}
+  if(active('Heatwave')){budget--;log('N','Phew, it\'s hot! Heatwave: -1 space.')}
+  if(budget<=0){log('S','No movement left.');return}
+  await passTo('K');
+  S.move={left:budget,hard:false,bubble:false};
+  if(!stepOpts().length){log('S','The kids have nowhere to move.');S.move=null;render();return}
+  await new Promise(r=>{moveR=r;render()});
+  S.move=null;render();
+}
+async function step(o){
+  const m=S.move;if(!m||m.lock)return;m.lock=true;m.left-=o.cost;const usedHard=m.hard;m.hard=false;
+  try{await enter(o.to)}finally{if(S.move)S.move.lock=false}
+  if(S.move===null)return;
+  await passTo('K');
+  if(o.to!=='ROOF'){
+    if(obsAt(o.to,'Leaky AC Unit')&&!usedHard)randDiscard('K','Leaky AC Unit');
+    if(MID.includes(o.to)&&S.tiles[o.to]==='R'&&!usedHard){
+      if(m.bubble){m.bubble=false;log('K','Bubble Chew: passed the rotten plank.')}
+      else{log('N',pickQ(['CRAAACK! The rotten plank wobbles. Kids freeze!','CREEEAK... the kids stop dead on a rotten plank.']));m.left=0;S.fx='rot'}
+    }
+  }
+  if(m.left<=0||!stepOpts().length)endMove();else render();
+}
+function endMove(){const r=moveR;moveR=null;if(r)r()}
+async function enter(k,forced){
+  const from=S.pos;S.pos=k;S.fx=forced?'push':'land';
+  if(!forced){S.moved++}
+  log(forced?'N':'K',forced?pickQ([`WHOOPS! Kids get shoved to ${label(k)}.`,`Kids go flying to ${label(k)}!`,`Yikes! Kids tumble to ${label(k)}.`]):pickQ([`Zoom! Kids dash to ${label(k)}.`,`Kids scurry over to ${label(k)}.`,`Tiptoe, tiptoe... kids sneak to ${label(k)}.`,`Kids scramble to ${label(k)}!`]));
+  if(k==='ROOF'){win('K');return}
+  const f=pk(k)[0];
+  if(f>S.maxF){const old=S.maxF;S.maxF=f;for(let x=old+1;x<=f;x++)if(TRIG.includes(x)){log('S',`Floor ${x}! Somebody's mom totally saw that. Cop +1.`);await copMove(1)}}
+  render();
+}
+const label=k=>k==='ROOF'?'roof':`F${pk(k)[0]}·C${pk(k)[1]}`;
+
+// ================= COP =================
+async function copMove(d){
+  if(!d)return;
+  if(active('Block Party')){log('K','The cop car is stuck at the Block Party eating a hot dog.');return}
+  const sp=stEntry('Sloppy Paperwork');
+  if(sp&&active('Sloppy Paperwork')){dropStatus(sp,'triggered');log('K','Sloppy Paperwork! The cop is still filling out forms.');return}
+  if(d>0){
+    if(active('Traffic Jam')&&d>1){d=1;log('K','HONK HONK! Traffic Jam: only 1 space.')}
+    if(active('Strategically Placed Donuts')){
+      const pickd=await pickCards('N','Donuts! Discard a card to let the cop car move',S.hand.N,1,'Cancel the movement');
+      if(!pickd||!pickd.length){log('K','Mmm, donuts. The cop car stays put.');return}
+      removeFromHand('N',pickd[0].u);toDiscard('N',pickd[0]);S.debt++;log('N',`Donuts: discarded ${pickd[0].n}.`);
+    }
+    const b=S.gear.N.find(g=>g.n==="Rusty Sheriff's Badge");
+    if(b){const v=await ask('N',"Rusty Sheriff's Badge",`Double this cop move (+${d} → +${d*2})?`,[['Use badge',1],['Not now',0]]);
+      if(v){d*=2;S.gear.N=S.gear.N.filter(x=>x!==b);toDiscard('N',b);log('N',"Rusty Sheriff's Badge doubles the move.")}}
+    S.cop=Math.min(TRACK,S.cop+d);log('N',pickQ([`WEE-OOO! Cop car rolls +${d} (${S.cop}/${TRACK}).`,`Sirens! Cop car +${d} (${S.cop}/${TRACK}).`,`Here comes the fuzz: +${d} (${S.cop}/${TRACK}).`]));render();
+    if(S.cop>=TRACK)win('N');
+  }else{
+    if(active('Rent Stabilized Apartment')){log('N','Rent Stabilized! The Neighbor ain\'t going anywhere, and neither is that cop car.');return}
+    S.cop=Math.max(0,S.cop+d);log('K',pickQ([`The cop took a wrong turn! ${d} (${S.cop}/${TRACK}).`,`Cop car backs up ${-d} (${S.cop}/${TRACK}). Phew!`]));
+  }
+  render();
+}
+function win(p){S.winner=p;render();throw new GameOver()}
+function showWin(){const p=S.winner;overlay(`<div style="display:flex;justify-content:center;margin-bottom:8px"><div style="width:${p==='K'?160:180}px">${p==='K'?kidsSVG():carSVG(true)}</div></div><h2>${p==='K'?'ROOF PARTY!!!':'BUSTED!!!'}</h2><p>${p==='K'?'The kids made it to the top, and the Neighbor is absolutely FUMING.':'Sirens blaring, the cops pull up. Everybody go home!'}</p><p>${NM[p]} win${p==='K'?'':'s'} after ${Math.floor(S.t/2)+1} rounds. Cop car at ${S.cop}/${TRACK}; kids reached space ${idx(S.pos)}/25.</p><div class="btnrow"><button class="pri" id="again">Again! Again!</button></div>`,'win');$('again').onclick=()=>{closeOv();leaveOnline();startScreen()}}
+
+// ================= TILES =================
+async function placeTile(n){
+  for(let i=0;i<n;i++){
+    if(active('Nap Time')){log('N','Nap Time: no tiles can be placed.');return}
+    const opts=MID.filter(k=>S.tiles[k]===null||S.tiles[k]==='R').filter(k=>k!==S.pos||S.tiles[k]==='R');
+    const k=await pickNode('K',`Place scaffolding tile ${n>1?(i+1)+' of '+n:''}`,opts);
+    if(!k)return;
+    if(S.tiles[k]==='R'){for(const nm of Object.keys(OBS)){const s=stEntry(nm);if(s&&s.node===k)dropStatus(s,'plank replaced')}}
+    S.tiles[k]='S';log('K',`Tile placed at ${label(k)}.`);render();
+  }
+}
+
+// ================= LEGALITY =================
+function vertTarget(){if(S.pos==='ROOF')return null;const[f,c]=pk(S.pos);if(c<2||c>4)return null;if(f===5)return 'ROOF';const up=key(f+1,c);if(S.tiles[up]===null||active('Neighborhood Landmark')||obsAt(up,'Construction Worker'))return null;return up}
+function canPlay(p,c){
+  if(S.phase!=='play'||S.turn!==p||busy||S.winner)return false;
+  const d=CD[c.n];
+  if(S.forced&&p==='K')return c.u===S.forced&&forcedOK(c);
+  if(d.type==='Reaction')return false;
+  if(S.naked&&p==='K'&&d.type!=='Movement')return false;
+  if(p==='K'&&d.type==='Movement'){if(active('Piraguas Cart'))return false;if(S.freeUsed&&S.plays<=0)return false;return true}
+  if(p==='N'&&d.type==='Movement'){if(S.freeUsed&&S.plays<=0)return false;return true}
+  if(S.plays<=0)return false;
+  if(p==='N'){if(active('Bed Bugs')&&d.type==='Action')return false;if(active('Locked Out')&&(d.type==='Status'||d.type==='Gear'))return false}
+  if(VERT.includes(c.n)&&!vertTarget())return false;
+  return true;
+}
+// Forced plays (Flock of Pigeons) ignore timing and play-count rules; only a card with no possible effect is "unplayable".
+function forcedOK(c){const d=CD[c.n];if(d.type==='Reaction')return false;if(d.type==='Movement'&&active('Piraguas Cart'))return false;if(VERT.includes(c.n)&&!vertTarget())return false;return true}
+function canDiscard(p,c){if(S.phase!=='play'||S.turn!==p||busy||S.forced||S.naked||S.winner)return false;if(S.plays>0)return true;return !!(c&&CD[c.n].type==='Movement'&&!S.freeUsed)}
+
+// ================= REACTIONS =================
+function legalReacts(q,target){
+  const h=S.hand[q];
+  if(q==='N'){if(active('Delivery Guy'))return [];
+    return h.filter(c=>c.n==='Get Summerschooled!'||(c.n==='Call for Backup'&&COPB.includes(target))||(c.n==='Coal for Christmas'&&CD[target].type==='Gear'))}
+  return h.filter(c=>c.n==='I Know You Are But What Am I?'||(c.n==='These Are Not the Kids You Are Looking For'&&COPF.includes(target)))
+}
+async function reactionWindow(p,name){
+  let cur={p,n:name},depth=0;
+  while(true){
+    const q=other(cur.p),opts=legalReacts(q,cur.n);
+    if(!opts.length)break;
+    const v=await ask(q,'Reaction window',`${NM[cur.p]} played ${linkCards(cur.n)}. Respond?`,[...opts.map(c=>[`Play ${c.n}`,c.u]),['No response',0]]);
+    if(!v)break;
+    const rc=removeFromHand(q,v);toDiscard(q,rc);log(q,`NOPE! ${rc.n} cancels ${cur.n}!`);depth++;
+    if(q==='K'&&S.turn==='K'&&active('Noise Complaint')){log('N','Noise Complaint: cop +1.');await copMove(1)}
+    cur={p:q,n:rc.n};
+  }
+  if(S.turn!==viewer&&hidden)await passTo(S.turn);
+  return depth%2===1;
+}
+
+// ================= PLAY =================
+async function play(p,u){
+  busy=true;selU=null;
+  try{
+    const c=removeFromHand(p,u);const d=CD[c.n];
+    if(d.type==='Movement'&&!S.freeUsed&&S.forced!==u){S.freeUsed=true}else{S.plays--;S.acted=true}
+    if(S.forced===u)S.forced=null;
+    if(S.naked&&d.type==='Movement')S.naked=false;
+    log(p,p==='K'?pickQ([`Kids slap down ${c.n}!`,`Kids play ${c.n}. Nice!`,`Kids whip out ${c.n}!`]):pickQ([`The Neighbor grumbles and plays ${c.n}.`,`The Neighbor shakes a fist: ${c.n}!`,`From the window: ${c.n}!`]));render();
+    const countered=await reactionWindow(p,c.n);
+    let stays=false;
+    if(!countered){const res=await resolve(p,c);S.plays+=res.extra||0;stays=!!res.stays}
+    else log('S',`${c.n} fizzles. Womp womp.`);
+    if(!stays)toDiscard(p,c);
+    if(p==='K'&&active('Noise Complaint')){log('N','Noise Complaint: cop +1.');await copMove(1)}
+    await passTo(S.turn);
+  }catch(e){if(!(e instanceof GameOver))throw e}
+  busy=false;render();
+}
+async function discardCard(p,u){const c=removeFromHand(p,u);toDiscard(p,c);if(CD[c.n].type==='Movement'&&!S.freeUsed&&S.plays<=0)S.freeUsed=true;else{S.plays--;S.acted=true}selU=null;log(p,`${NM[p]} toss ${c.n} over their shoulder.`);render()}
+
+async function chooseStatus(p,title,list){
+  if(!list.length){log('S','No status to remove.');return null}
+  const v=await ask(p,title,'Choose a status card in play.',[...list.map((s,i)=>[`${s.n} (${NM[s.owner]})`,i+1]),['None',0]]);
+  return v?list[v-1]:null;
+}
+const allStatus=()=>S.st.filter(s=>s.exp===null||S.t<s.exp);
+
+async function forcedMove(target,why){
+  const b=S.gear.K.find(g=>g.n==='Bacon-Egg-Cheese');
+  if(b){const v=await ask('K','Bacon-Egg-Cheese',`${why} will push the kids to ${label(target)}. Use Bacon-Egg-Cheese to ignore it?`,[['Eat the BEC',1],['Take the hit',0]]);
+    if(v){S.gear.K=S.gear.K.filter(x=>x!==b);toDiscard('K',b);log('K','Chomp! A bacon-egg-and-cheese keeps the kids steady.');return}}
+  await enter(target,true);
+}
+
+async function resolve(p,c){
+  const n=c.n,d=CD[n];
+  // ---- statuses & gear ----
+  if(d.type==='Status'){
+    if(OBS[n]){
+      let opts=n==='Leaky AC Unit'?ALL.filter(walkable):ALL.filter(k=>walkable(k));opts=opts.filter(k=>k!==S.pos);
+      const k=await pickNode('N',`Place ${n}`,opts);
+      if(!k){log('S',`No space for ${n}.`);return{}}
+      addStatus(p,n,{u:c.u,node:k});log('N',`${n} placed at ${label(k)}.`);return{stays:true}
+    }
+    if(n==='Empty Pizza Box'){
+      const opts=[1,2,3,4,5].map(f=>key(f,ladCol(f)));
+      const k=await pickNode('N','Place Empty Pizza Box on a ladder (pick the ladder\'s bottom space)',opts);
+      addStatus(p,n,{u:c.u,floor:pk(k)[0]});log('N',`Pizza box on the ladder from floor ${pk(k)[0]}.`);return{stays:true}
+    }
+    if(stEntry(n)){log('S',`${n} already in play.`);return{}}
+    addStatus(p,n,{u:c.u});
+    if(n==='Bodega Cat')randDiscard('N','Bodega Cat');
+    return{stays:true};
+  }
+  if(d.type==='Gear'){
+    S.gear[p].push(c);if(n==='PF Flyers')S.pf=2;return{stays:true}
+  }
+  // ---- kids ----
+  switch(n){
+    case 'Hop':await moveKids(1,true);return{};
+    case 'Skip':await moveKids(2,true);return{};
+    case 'Jump':await moveKids(3,true);return{};
+    case 'Wooden Plank':await placeTile(1);await moveKids(1);return{};
+    case 'Extend-o-plank':await placeTile(2);return{};
+    case 'Portable Ladder':case 'Trampoline':case 'Pogo Stick':{const t=vertTarget();if(t){await enter(t);if(t!=='ROOF'&&S.tiles[t]==='R')log('N','Landed on a rotten plank.')}else log('S','No valid landing space.');return{}}
+    case 'Lucky Dice':await moveKids(3);await copMove(1);return{};
+    case 'Squirt Gun':{const s=await chooseStatus('K','Squirt Gun: remove a status',allStatus());if(s)dropStatus(s,'Squirt Gun');await moveKids(1);return{}}
+    case 'Prank Call':await copMove(-1);return{};
+    case 'Hide!':await copMove(-2);return{};
+    case "You've Got Something on Your Shirt":await copMove(S.cop>=TRACK-3?-2:-1);return{};
+    case 'Triple Dog Dare':await copMove(2);return{extra:2};
+    case 'Open Streets Day':{const cs=S.hand.N.filter(x=>COPF.includes(x.n));
+      if(cs.length){const pc=await pickCards('N','Open Streets Day: discard a card that moves the cop car',cs,1);removeFromHand('N',pc[0].u);toDiscard('N',pc[0]);log('K',`Neighbor discards ${pc[0].n}.`)}else log('K','Neighbor has no cop-movement cards.');return{extra:1}}
+    case 'Noisy Neighbor':S.skip.N=true;log('K',"BANG BANG BANG upstairs! The Neighbor loses their next turn.");return{};
+    case 'Leftover Halloween Candy':{const dr=[draw('K'),draw('K'),draw('K')].filter(Boolean);const k=await pickCards('K','Leftover Halloween Candy: keep one',dr,1);dr.forEach(x=>{if(k&&k[0]&&x.u===k[0].u)S.hand.K.push(x);else toDiscard('K',x)});return{extra:1}}
+    case 'Chicken Over Rice':for(let i=0;i<2;i++){const x=draw('K');if(x)S.hand.K.push(x)}return{extra:1};
+    case 'Hotdog Cart':{const top=[];for(let i=0;i<3&&S.deck.N.length;i++)top.push(S.deck.N.pop());const order=[];
+      while(top.length){const pc=await pickCards('K',`Hotdog Cart: choose the card to go ${order.length?'next':'on top'} (drawn ${['first','second','third'][order.length]})`,top,1);const x=pc[0];top.splice(top.findIndex(y=>y.u===x.u),1);order.push(x)}
+      for(let i=order.length-1;i>=0;i--)S.deck.N.push(order[i]);log('K','Kids rearranged the top of the Neighbor deck.');return{}}
+    case 'Cereal Box Periscope':{const pc=await pickCards('K',"Periscope: discard one of the Neighbor's cards",S.hand.N,1);if(pc&&pc[0]){removeFromHand('N',pc[0].u);toDiscard('N',pc[0]);log('K',`Neighbor loses ${pc[0].n}.`)}return{extra:1}}
+    case 'Movers':{const s=await chooseStatus('K','Movers: remove a status',allStatus());if(s)dropStatus(s,'Movers');randDiscard('N','Movers');return{}}
+    case 'Package Delivery':{const gs=S.disc.K.filter(x=>CD[x.n].type==='Gear');const pc=await pickCards('K','Package Delivery: take back a gear card',gs,1);if(pc&&pc[0]){S.disc.K=S.disc.K.filter(x=>x.u!==pc[0].u);S.hand.K.push(pc[0])}else log('S','No used gear to take back.');return{}}
+    case 'Local Law 126':{for(const s of [...S.st])if(OBS[s.n]||s.n==='Empty Pizza Box')dropStatus(s,'Local Law 126');for(const k of MID)if(S.tiles[k]==='R')S.tiles[k]='S';return{}}
+  }
+  // ---- neighbor ----
+  switch(n){
+    case 'Tsk Tsk':await copMove(1);return{};
+    case 'Call 311':await copMove(2);return{};
+    case 'Walkie Talkie':await copMove(1);return{};
+    case 'Community Reddit Thread':await copMove(1);return{extra:1};
+    case 'Caught Red Handed':await copMove(S.pos!=='ROOF'&&pk(S.pos)[0]>=3?2:1);return{};
+    case "Help I've Fallen and I Can't Get Up!":{await copMove(3);const pc=await pickCards('N',"Help I've Fallen: discard a card",S.hand.N,1);if(pc&&pc[0]){removeFromHand('N',pc[0].u);toDiscard('N',pc[0])}return{}}
+    case 'Trespassing!':{const v=Math.min(3,S.lastMoved);log('N',`Kids moved ${S.lastMoved} space(s) last turn.`);await copMove(v);return{}}
+    case 'Landlord':{const s=await chooseStatus('N','Landlord: remove a status',allStatus());if(s)dropStatus(s,'Landlord');await copMove(1);return{}}
+    case 'Falling Bricks':case 'Cracked Fire Hydrant':{
+      const opts=nbrs(S.pos).map(o=>o.to).filter(k=>k!=='ROOF'&&!obsAt(k,'Construction Worker'));
+      const k=await pickNode('N',`${n}: push the kids one space`,opts);
+      if(k)await forcedMove(k,n);else log('S','No space to push the kids to.');
+      if(n==='Falling Bricks')await copMove(1);return{}}
+    case 'Bucket of Mop Water':{let cur=S.pos;for(let i=0;i<2;i++){const b=nbrs(cur).find(o=>o.to!=='ROOF'&&idx(o.to)===idx(cur)-1);if(!b)break;cur=b.to;if(MID.includes(cur)&&S.tiles[cur]==='R')break}
+      if(cur!==S.pos)await forcedMove(cur,'Mop Water');else log('S','Mop Water has nowhere to push.');return{}}
+    case 'Banana Peel':{if(S.pos==='ROOF')return{};const[f,c2]=pk(S.pos);const dn=f>1?key(f-1,c2):null;
+      if(dn&&(c2===1||c2===5||S.tiles[dn]!==null))await forcedMove(dn,'Banana Peel');else log('S','Nothing below to land on.');return{}}
+    case 'Rotten Plank':{if(active('Nap Time')){log('S','Nap Time: no planks can be placed.');return{}}
+      const k=await pickNode('N','Place a rotten plank on an empty slot',MID.filter(k=>S.tiles[k]===null));if(k){S.tiles[k]='R';log('N',`Rotten plank at ${label(k)}.`)}return{}}
+    case 'Building Violation':{const k=await pickNode('N','Remove a tile or rotten plank',MID.filter(k=>S.tiles[k]!==null&&k!==S.pos));
+      if(k){S.tiles[k]=null;for(const nm of Object.keys(OBS)){const s=stEntry(nm);if(s&&s.node===k)dropStatus(s,'tile removed')}log('N',`Tile removed at ${label(k)}.`)}return{}}
+    case 'Flock of Pigeons':{const pc=await pickCards('N','Flock of Pigeons: choose the card the Kids must play next',S.hand.K,1);if(pc&&pc[0]){S.forced=pc[0].u;log('N',`Kids must play ${pc[0].n} next turn.`)}return{}}
+    case 'Naked Neighbor':S.naked=true;log('N','Kids must play a movement card next turn.');return{};
+    case 'Rusty Telescope':{const pc=await pickCards('N',"Rusty Telescope: discard one of the Kids' cards",S.hand.K,1);if(pc&&pc[0]){removeFromHand('K',pc[0].u);toDiscard('K',pc[0]);log('N',`Kids lose ${pc[0].n}.`)}return{extra:1}}
+    case 'Exterminator':{const pc=await pickCards('K','Exterminator: discard two cards',S.hand.K,2);(pc||[]).forEach(x=>{removeFromHand('K',x.u);toDiscard('K',x)});return{}}
+    case 'Pigeon Seed':{const pc=await pickCards('N','Pigeon Seed: return a card from your discard',S.disc.N,1);if(pc&&pc[0]){S.disc.N=S.disc.N.filter(x=>x.u!==pc[0].u);S.hand.N.push(pc[0])}return{}}
+    case 'Herb Garden':{S.hand.N.forEach(x=>toDiscard('N',x));S.hand.N=[];while(S.hand.N.length<maxHand('N')){const x=draw('N');if(!x)break;S.hand.N.push(x)}return{extra:1}}
+    case 'Potted Plant':{if(!S.gear.K.length){log('S','No Kids gear in play.');return{}}const pc=await pickCards('N','Potted Plant: remove a Kids gear card',S.gear.K,1);if(pc&&pc[0]){S.gear.K=S.gear.K.filter(x=>x.u!==pc[0].u);toDiscard('K',pc[0]);if(pc[0].n==='PF Flyers')S.pf=0}return{}}
+    case 'Window Cleaners':{const s=await chooseStatus('N','Window Cleaners: remove a status',allStatus());if(s)dropStatus(s,'Window Cleaners');return{}}
+  }
+  return{};
+}
+
+// ================= GEAR USE =================
+async function useGear(p,g){
+  const was=busy;busy=true;
+  try{
+    const n=g.n,rm=()=>{S.gear[p]=S.gear[p].filter(x=>x!==g);toDiscard(p,g)};
+    if(n==='Hard Hat'&&S.move){S.move.hard=true;rm();log('K','Hard Hat: next space ignores obstacles and rotten planks.')}
+    else if(n==='Bubble Chew'&&S.move){S.move.bubble=true;S.move.left++;rm();log('K','Bubble Chew: +1 move, pass the next rotten plank.')}
+    else if(n==='Bodega Coffee'&&S.turn==='K'){S.plays++;rm();log('K','Bodega Coffee: +1 play.')}
+    else if(n==='Extra-Strength Earwax'){S.earwax=S.turn==='K'?S.t+3:S.t+2;if(S.turn==='K')S.plays++;rm();log('K','Earwax: ignoring Neighbor statuses until the end of the Kids\' next turn.')}
+    else if(n==='Bacon-Egg-Cheese'){const list=S.st.filter(s=>s.owner==='N'&&active(s.n));const s=await chooseStatus('K','Bacon-Egg-Cheese: ignore which status for this turn?',list);if(s){S.bec={n:s.n,until:S.turn==='K'?S.t+1:S.t+2};rm();log('K',`Bacon-Egg-Cheese: ignoring ${s.n} for a turn.`)}}
+  }catch(e){if(!(e instanceof GameOver))throw e}
+  busy=was;render();
+}
+function gearUsable(p,g){
+  if(S.winner||S.phase!=='play')return false;
+  if(p!=='K')return false;
+  const n=g.n;
+  if(n==='Hard Hat'||n==='Bubble Chew')return !!S.move;
+  if(n==='Bodega Coffee')return S.turn==='K'&&!busy;
+  if(n==='Extra-Strength Earwax')return !busy;
+  if(n==='Bacon-Egg-Cheese')return !busy&&S.st.some(s=>s.owner==='N'&&active(s.n));
+  return false;
+}
+async function payCW(){
+  const s=stEntry('Construction Worker');if(!s)return;busy=true;
+  try{const pc=await pickCards('K','Discard a card to remove the Construction Worker (hand size −1 permanently)',S.hand.K,1,'Never mind');
+    if(pc&&pc[0]){removeFromHand('K',pc[0].u);toDiscard('K',pc[0]);S.hmod.K--;dropStatus(s,'Kids paid');}}catch(e){if(!(e instanceof GameOver))throw e}
+  busy=false;render();
+}
+
+// ================= TURN FLOW =================
+async function refillAll(){
+  for(const p of['K','N']){
+    while(S.hand[p].length<maxHand(p)){const x=draw(p);if(!x)break;S.hand[p].push(x)}
+    if(S.hand[p].length>maxHand(p)){const n=S.hand[p].length-maxHand(p);const pc=await pickCards(p,`Hand limit is ${maxHand(p)}: discard ${n}`,S.hand[p],n);pc.forEach(x=>{removeFromHand(p,x.u);toDiscard(p,x)})}
+  }
+}
+async function endTurn(){
+  busy=true;
+  try{
+    if(S.turn==='K')S.lastMoved=S.moved;
+    await refillAll();
+    S.turn=other(S.turn);S.t++;
+    await startTurn();
+  }catch(e){if(!(e instanceof GameOver))throw e}
+  busy=false;render();
+}
+async function startTurn(){
+  expire();
+  const p=S.turn;S.plays=1;S.acted=false;S.freeUsed=false;S.moved=0;selU=null;
+  await passTo(p);
+  if(S.skip[p]){S.skip[p]=false;log(p,p==='K'?'The kids got distracted by an ice cream truck. Turn skipped!':'The Neighbor is stuck on hold. Turn skipped!');S.plays=0;S.acted=true;render();return}
+  if(p==='K'&&S.forced){const c=S.hand.K.find(x=>x.u===S.forced);
+    if(!c){S.forced=null}
+    else if(!forcedOK(c)){removeFromHand('K',c.u);toDiscard('K',c);S.forced=null;log('N',`Flock of Pigeons: ${c.n} can't be played, so it's discarded and the turn is skipped.`);S.plays=0;S.acted=true;S.freeUsed=true;render();return}
+    else log('N',`Flock of Pigeons: Kids must play ${c.n} this turn, whatever kind of card it is.`)}
+  if(p==='K'&&S.naked){if(!S.hand.K.some(c=>CD[c.n].type==='Movement')||active('Piraguas Cart')){S.naked=false;log('N','Naked Neighbor: no movement card, turn skipped.');S.plays=0;S.acted=true;S.freeUsed=true;render();return}}
+  render();
+}
+
+
+// ================= ACTIONS (local or remote) =================
+function act(a,p){
+  if(mode==='online'&&!isHost){sendMove(a);return}
+  dispatch(p,a);
+}
+function dispatch(p,a){
+  try{
+    switch(a.t){
+      case 'ans': if(S.pick&&S.pick.p===p)done(a.v);break;
+      case 'step': if(S.move&&p==='K'){const o=stepOpts().find(o=>o.to===a.to);if(o)step(o).catch(swallow)}break;
+      case 'stop': if(S.move&&p==='K')endMove();break;
+      case 'play': {const c=S.hand[p].find(c=>c.u===a.u);if(c&&canPlay(p,c))play(p,a.u)}break;
+      case 'disc': {const c=S.hand[p].find(c=>c.u===a.u);if(c&&canDiscard(p,c))discardCard(p,a.u)}break;
+      case 'gear': {const g=S.gear.K.find(x=>x.u===a.u);if(p==='K'&&g&&gearUsable('K',g))useGear('K',g)}break;
+      case 'end': if(S.turn===p&&S.acted&&!busy&&!S.winner)endTurn();break;
+      case 'pay': if(p==='K'&&stEntry('Construction Worker')&&!busy)payCW();break;
+    }
+  }catch(e){swallow(e)}
+}
+// ---- transport: direct device-to-device connection (PeerJS / WebRTC) ----
+const PREFIX='scaffolding-jrw713-';
+const PEERJS_URL='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+let peer=null,conn=null,retryT=null,hostRetries=0,joined=false,lastHeard=0;
+// heartbeat: the host pings every 3 s; a guest that hears nothing for 10 s reconnects
+setInterval(()=>{
+  if(mode!=='online')return;
+  if(isHost){if(conn&&conn.open){try{conn.send({type:'ping'})}catch(e){}}return}
+  if(joined&&peer&&!peer.destroyed&&Date.now()-lastHeard>10000){lastHeard=Date.now();netMsg='connection lost, reconnecting...';render();try{conn&&conn.close()}catch(e){}connectToHost()}
+},3000);
+addEventListener('pagehide',()=>{if(peer){try{peer.destroy()}catch(e){}}});
+function loadPeerLib(){return new Promise(res=>{if(window.Peer)return res(true);const sc=document.createElement('script');sc.src=PEERJS_URL;sc.onload=()=>res(!!window.Peer);sc.onerror=()=>res(false);document.head.appendChild(sc);setTimeout(()=>res(!!window.Peer),15000)})}
+// host: push the full game state to the guest after every change
+function scheduleSync(){if(mode!=='online'||!isHost)return;dirty=true;if(!writing)flush()}
+function flush(){
+  writing=true;
+  while(dirty){
+    dirty=false;S.busy=busy;
+    const st=JSON.stringify({...S,log:S.log.slice(0,60)});
+    if(st===lastSent)continue;
+    lastSent=st;lastSeq++;
+    try{localStorage.setItem('scaf-host-'+code,JSON.stringify({st,seq:lastSeq,seat,ts:Date.now()}))}catch(e){}
+    if(conn&&conn.open){try{conn.send({type:'state',seq:lastSeq,st})}catch(e){}}
+  }
+  writing=false;
+}
+function resendState(){lastSent='';scheduleSync()}
+// guest: send one input at a time
+function sendMove(a){
+  if(!conn||!conn.open){netMsg='not connected, reconnecting...';render();return}
+  if(sending)return;
+  sending=true;myMoveN++;
+  clearTimeout(sendT);sendT=setTimeout(()=>{sending=false},4000);
+  try{conn.send({type:'move',n:myMoveN,a,from:seat})}catch(e){sending=false}
+}
+function onHostData(d){
+  if(!d||typeof d!=='object')return;
+  if(d.type==='join'){
+    try{conn.send({type:'hello',hostSeat:seat})}catch(e){}
+    netMsg='';
+    if(!S.started){S.started=true;closeOv();log('S',`The ${NM[other(seat)]} joined game ${code}!`);resendState();setup().catch(swallow);return}
+    log('S',`The ${NM[other(seat)]} reconnected.`);render();resendState();return;
+  }
+  if(d.type==='move'&&d.from===other(seat)&&d.a&&typeof d.a.t==='string')dispatch(d.from,d.a);
+}
+function shareLink(c){return location.origin+location.pathname+'#join-'+c}
+function waitingOverlay(c,side){
+  overlay(`<h2>Game code: ${c}</h2><p>You're the <b>${NM[side]}</b>. On the other device, open this website, tap <b>Play on two devices</b> and enter <b>${c}</b>. Or send them this link:</p>
+  <div class="btnrow" style="align-items:center"><code style="font-size:14px;padding:8px 10px;border:2px solid var(--ol);border-radius:10px;background:var(--bg2);overflow-wrap:anywhere">${esc(shareLink(c))}</code><button id="cpLink">Copy link</button></div>
+  <p class="meta">Waiting for the ${NM[other(side)]} to join... Keep this page open: this device runs the game.</p><div class="btnrow"><button id="lobbyCancel">Cancel</button></div>`,'lobby');
+  $('cpLink').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(shareLink(c)).then(()=>{$('cpLink').textContent='Copied!'}).catch(()=>{$('cpLink').textContent='Copy it by hand'})};
+  $('lobbyCancel').onclick=()=>{leaveOnline();startScreen()};
+}
+function netError(msg){overlay(`<h2>Connection problem</h2><p>${esc(msg)}</p><div class="btnrow"><button id="bk">Back</button></div>`,'lobby');$('bk').onclick=()=>{leaveOnline();startScreen()}}
+async function hostGame(side,restore){
+  overlay(`<h2>Setting up...</h2><p>Opening a game room.</p>`,'lobby');
+  if(!await loadPeerLib()){netError("Couldn't load the connection library. Check your internet connection and try again.");return}
+  const c=restore?restore.code:mkCode();
+  if(peer){try{peer.destroy()}catch(e){}}
+  peer=null;conn=null;
+  mode='online';hidden=false;isHost=true;seat=side;code=c;netMsg='';
+  if(restore&&restore.st){
+    try{S=JSON.parse(restore.st)}catch(e){S=newState();S.started=false}
+    pend=null;moveR=null;busy=false;lastSeq=restore.seq||0;lastSent='';
+    const had=!!(S.pick||S.move);S.pick=null;S.move=null;
+    if(S.phase==='setup'){S=newState();S.started=false}
+    else if(had)log('S','The host reconnected. A half-finished card or move was cancelled; carry on from here.');
+  }else if(!restore){S=newState();S.started=false;lastSeq=0;lastSent=''}
+  const p=new Peer(PREFIX+c);peer=p;
+  p.on('open',()=>{hostRetries=0;saveSession();if(!S.started)waitingOverlay(c,side);else{closeOv();netMsg='waiting for the other player to reconnect';render()}});
+  p.on('connection',cn=>{
+    if(conn&&conn!==cn){try{conn.close()}catch(e){}}
+    conn=cn;
+    cn.on('data',onHostData);
+    cn.on('close',()=>{if(conn===cn&&mode==='online'){netMsg='the other player disconnected (they can rejoin)';render()}});
+  });
+  p.on('disconnected',()=>{if(peer===p&&!p.destroyed){try{p.reconnect()}catch(e){}}});
+  p.on('error',e=>{
+    if(peer!==p)return;
+    if(e.type==='unavailable-id'){
+      if(restore&&hostRetries<12){hostRetries++;netMsg='reopening the game room...';render();try{p.destroy()}catch(x){}peer=null;setTimeout(()=>hostGame(side,restore),3000);return}
+      if(!restore){try{p.destroy()}catch(x){}peer=null;hostGame(side);return}
+      netError(`Couldn't reopen game ${c}. Start a new game instead.`);return;
+    }
+    if(e.type==='browser-incompatible'){netError('This browser can\'t make direct connections. Try an up-to-date Chrome, Safari or Firefox.');return}
+    netMsg='connection trouble, retrying...';render();
+  });
+}
+async function joinGame(c){
+  c=String(c||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
+  if(c.length!==4){jErr('Codes are 4 letters.');return}
+  overlay(`<h2>Joining ${c}...</h2><p>Connecting to the other device.</p>`,'lobby');
+  if(!await loadPeerLib()){netError("Couldn't load the connection library. Check your internet connection and try again.");return}
+  if(peer){try{peer.destroy()}catch(e){}}
+  peer=null;conn=null;joined=false;
+  mode='online';hidden=false;isHost=false;code=c;seat=null;lastSeq=0;myMoveN=0;netMsg='';
+  const p=new Peer();peer=p;
+  p.on('open',()=>connectToHost());
+  p.on('disconnected',()=>{if(peer===p&&!p.destroyed){try{p.reconnect()}catch(e){}}});
+  p.on('error',e=>{
+    if(peer!==p)return;
+    if(e.type==='peer-unavailable'){
+      if(!joined){netError(`No game called ${c} is open right now. Check the code, and make sure the host's page is still open.`);return}
+      netMsg='host is offline, retrying...';render();clearTimeout(retryT);retryT=setTimeout(()=>{if(peer===p&&mode==='online')connectToHost()},3000);return;
+    }
+    if(e.type==='browser-incompatible'){netError('This browser can\'t make direct connections. Try an up-to-date Chrome, Safari or Firefox.');return}
+    netMsg='connection trouble, retrying...';render();
+  });
+}
+function connectToHost(){
+  if(!peer||peer.destroyed)return;
+  const cn=peer.connect(PREFIX+code,{reliable:true});conn=cn;
+  const openT=setTimeout(()=>{if(!cn.open&&conn===cn&&!joined)netError(`Couldn't reach game ${code}. Some networks block direct connections; try both devices on the same Wi-Fi.`)},20000);
+  cn.on('open',()=>{clearTimeout(openT);netMsg='';try{cn.send({type:'join'})}catch(e){}});
+  cn.on('data',d=>{
+    if(!d||typeof d!=='object')return;
+    if(conn===cn)lastHeard=Date.now();
+    if(d.type==='ping')return;
+    if(d.type==='hello'&&(d.hostSeat==='K'||d.hostSeat==='N')){joined=true;lastHeard=Date.now();seat=other(d.hostSeat);saveSession();render();return}
+    if(d.type==='state'&&typeof d.st==='string'){
+      let ns;try{ns=JSON.parse(d.st)}catch(e){return}
+      S=ns;lastSeq=d.seq;busy=!!S.busy;sending=false;clearTimeout(sendT);netMsg='';
+      if(ovKind==='menu'||ovKind==='lobby')closeOv();
+      render();
+    }
+  });
+  cn.on('close',()=>{if(conn!==cn||mode!=='online'||isHost)return;netMsg='connection lost, reconnecting...';render();clearTimeout(retryT);retryT=setTimeout(()=>{if(mode==='online'&&!isHost)connectToHost()},2500)});
+}
+function loadSessions(){try{const v=JSON.parse(localStorage.getItem('scaf-web-sessions')||'[]');return Array.isArray(v)?v.filter(x=>x&&typeof x.code==='string'&&/^[A-Z]{4}$/.test(x.code)&&(x.seat==='K'||x.seat==='N')):[]}catch(e){return []}}
+function saveSessions(l){try{localStorage.setItem('scaf-web-sessions',JSON.stringify(l.slice(0,4)))}catch(e){}}
+function saveSession(){if(!code||!seat)return;saveSessions([{code,seat,host:isHost,ts:Date.now()},...loadSessions().filter(x=>!(x.code===code&&x.seat===seat))])}
+function dropSession(c,st){saveSessions(loadSessions().filter(x=>!(x.code===c&&(!st||x.seat===st))));if(!st){try{localStorage.removeItem('scaf-host-'+c)}catch(e){}}}
+function disconnect(){clearTimeout(retryT);if(conn){try{conn.close()}catch(e){}}if(peer){try{peer.destroy()}catch(e){}}conn=null;peer=null}
+function leaveOnline(){
+  if(mode==='online'&&code){dropSession(code,seat);if(isHost){try{localStorage.removeItem('scaf-host-'+code)}catch(e){}}}
+  disconnect();code=null;seat=null;isHost=true;lastSeq=0;lastMoveN=0;myMoveN=0;lastSent='';netMsg='';joined=false;
+}
+function jErr(m){const el=$('joinErr');if(el)el.textContent=m}
+const CODE_AB='ABCDEFGHJKMNPQRSTUVWXYZ';
+const mkCode=()=>Array.from({length:4},()=>CODE_AB[Math.floor(Math.random()*CODE_AB.length)]).join('');
+function onlineMenu(pre){
+  overlay(`<h2>Play on two devices</h2>
+  <p>Each player uses their own phone or computer. The two devices connect directly, so both need an internet connection.</p>
+  <h3 style="font-size:20px;margin-top:6px">Host a new game</h3><p>Pick your side. You'll get a 4-letter code and a link to send the other player.</p>
+  <div class="btnrow"><button class="pri" id="hK">I'll be the Kids</button><button class="pri" id="hN">I'll be the Neighbor</button></div>
+  <h3 style="font-size:20px;margin-top:18px">Join a game</h3>
+  <div class="btnrow" style="margin-top:6px;align-items:center"><input id="joinCode" maxlength="4" autocomplete="off" placeholder="CODE" aria-label="Game code" value="${esc(pre||'')}" style="font:600 20px Fredoka,sans-serif;width:120px;min-height:44px;padding:0 12px;border:3px solid var(--ol);border-radius:12px;text-transform:uppercase;letter-spacing:.15em"><button id="jGo">Join</button></div>
+  <p id="joinErr" class="meta" style="color:#c23b3b"></p>
+  <div class="btnrow" style="margin-top:8px"><button id="bk">Back</button></div>`,'lobby');
+  $('hK').onclick=()=>hostGame('K');$('hN').onclick=()=>hostGame('N');
+  $('jGo').onclick=()=>joinGame($('joinCode').value);
+  $('joinCode').onkeydown=e=>{if(e.key==='Enter')joinGame($('joinCode').value)};
+  $('bk').onclick=()=>startScreen();
+}
+// ================= SETUP =================
+function startScreen(){
+  leaveOnline();mode='hidden';hidden=true;S=newState();viewer='K';render();
+  const sess=loadSessions();
+  overlay(`<div style="display:flex;gap:16px;align-items:flex-end;justify-content:center;margin-bottom:6px"><div style="width:120px">${kidsSVG()}</div><div style="width:70px">${nbSVG('mad')}</div><div style="width:110px">${carSVG(false)}</div></div><h2>It's summer in Brooklyn!</h2><p>The kids want the roof. The Neighbor wants the cops. First, the Neighbor sneaks three rotten planks onto the scaffolding, then the kids put up six tiles, and then the kids go first.</p>
+  <p><b>Two devices</b> gives each player their own phone or computer, connected directly. <b>Pass-and-play</b> shares one device and hides each hand. <b>Open hands</b> shows both hands, for testing both sides yourself.</p>
+  <div class="btnrow"><button class="pri" id="mNet">Play on two devices</button><button class="pri" id="mHid">Pass-and-play</button><button id="mOpen">Open hands (play both sides)</button></div>${sess.length?`<div class="btnrow" style="margin-top:10px">${sess.map((x,i)=>`<button data-re="${i}">Rejoin game ${esc(x.code)} as the ${NM[x.seat]}</button>`).join('')}</div>`:''}`,'menu');
+  $('mHid').onclick=()=>{mode='hidden';hidden=true;closeOv();setup()};$('mOpen').onclick=()=>{mode='open';hidden=false;closeOv();setup()};$('mNet').onclick=()=>onlineMenu();
+  $('ovBox').querySelectorAll('button[data-re]').forEach(b=>b.onclick=()=>{const x=sess[+b.dataset.re];if(x.host){let saved=null;try{saved=JSON.parse(localStorage.getItem('scaf-host-'+x.code)||'null')}catch(e){}hostGame(x.seat,{code:x.code,st:saved&&saved.st,seq:saved&&saved.seq})}else joinGame(x.code)});
+  const jm=/^#join-([A-Za-z]{4})$/.exec(location.hash);if(jm){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}onlineMenu(jm[1].toUpperCase())}
+}
+async function setup(){
+  busy=true;
+  try{
+    for(const p of['K','N'])for(let i=0;i<5;i++)S.hand[p].push(draw(p));
+    log('S','Both players draw five cards.');
+    for(let i=0;i<3;i++){const k=await pickNode('N',`Setup: place rotten plank ${i+1} of 3`,MID.filter(k=>S.tiles[k]===null));S.tiles[k]='R';render()}
+    for(let i=0;i<6;i++){const k=await pickNode('K',`Setup: place scaffolding tile ${i+1} of 6`,MID.filter(k=>S.tiles[k]===null));S.tiles[k]='S';render()}
+    S.phase='play';log('S','Summer vacation begins! Kids go first.');
+    await startTurn();
+  }catch(e){if(!(e instanceof GameOver))throw e}
+  busy=false;render();
+}
+
+// ================= RENDER =================
+
+function render(){
+  if(!S)return;
+  // board
+  const selNodes=S.pick&&S.pick.node&&mine(S.pick.p)?new Set(S.pick.nodes):null;
+  const moveOpts=S.move&&mine('K')?stepOpts():[];
+  const moveSet=new Map(moveOpts.map(o=>[o.to,o]));
+  let h=`<div class="roof ${(selNodes&&selNodes.has('ROOF'))||moveSet.has('ROOF')?'sel':''}" data-k="ROOF">${S.pos==='ROOF'?'<div style="width:90px">'+kidsSVG()+'</div>&nbsp;ROOF PARTY!':'THE KIDS WIN'}</div>`;
+  const moved=S.pos!==lastPos,fx=S.fx;S.fx=null;lastPos=S.pos;
+  const mood=nbMood();if(moved||!nbLine||Math.random()<.15)nbLine=pickQ(NB_SAYS[mood]);
+  for(let f=5;f>=1;f--){
+    h+=`<div class="floor"><div class="flab">F${f}${TRIG.includes(f)?`<span class="trig">${S.maxF>=f?'done':'cop +1'}</span>`:''}</div>`;
+    for(let c=1;c<=5;c++){
+      const k=key(f,c),mid=c>=2&&c<=4,t=mid?S.tiles[k]:'S';
+      const sel=(selNodes&&selNodes.has(k))||moveSet.has(k);
+      let obs='';for(const nm of Object.keys(OBS)){const s=stEntry(nm);if(s&&s.node===k)obs+=`<span class="${OBS[nm][1]}">${OBS[nm][0]}</span>`}
+      if(c===ladCol(f)&&pizzaOn(f))obs+='<span class="pz">Pizza box</span>';
+      h+=`<div class="cell ${sel?'sel':''}" data-k="${k}" ${sel?'role="button" tabindex="0"':''} aria-label="Floor ${f}, column ${c}">
+        ${c===ladCol(f)?`<div class="lad ${active('Local Law 11')?'blk':''}"></div>`:''}
+        ${f===1&&c===5?'<div class="start">START</div>':''}
+        <div class="plat ${t===null?'empty':t==='R'?'rot':''}"></div>
+        ${obs?`<div class="obs">${obs}</div>`:''}
+        ${f===4&&c===3?`<div class="nbwin ${mood}">${mood!=='grump'||moved?`<div class="bub">${esc(nbLine)}</div>`:''}${nbSVG(mood)}</div>`:''}
+        ${S.pos===k?`${fx==='push'?'<div class="puff"></div>':''}<div class="tok ${moved?(fx==='rot'?'wob':'bounce'):''}">${kidsSVG()}</div>`:''}</div>`;
+    }
+    h+='</div>';
+  }
+  $('bld').innerHTML=h;
+  $('bld').querySelectorAll('.sel').forEach(el=>{const go=()=>{const k=el.dataset.k;if(S.move&&moveSet.has(k))act({t:'step',to:k},'K');else if(S.pick&&S.pick.node)act({t:'ans',v:k},S.pick.p)};el.onclick=go;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+  // track
+  let tr='';for(let i=0;i<=TRACK;i++)tr+=`<div class="tsp ${i===0||i===TRACK?'end':''}">${S.cop===i?`<div class="${S.cop!==lastCop?'hop':''}" style="width:100%;display:flex;justify-content:center">${carSVG(S.cop>=TRACK-4)}</div>`:(i===0?'CALL 311':i===TRACK?'COPS ARRIVE!':'')}<span class="n">${i||''}</span></div>`;
+  $('track').innerHTML=tr;lastCop=S.cop;
+  // turn panel
+  const p=S.turn,me=mine(p);
+  let tp=`<div class="turnh"><span class="pill ${p}">${S.phase==='setup'?'SETUP':NM[p].toUpperCase()}</span><h2>${S.phase==='setup'?'Set up the scaffolding!':S.winner?'Game over!':p==='K'?'Kids, you\'re up!':'Neighbor\'s turn. Uh oh.'}</h2></div>
+  ${mode==='online'?`<div class="meta" style="color:var(--ink)">Online game <b>${esc(code||'')}</b> · you are the <b>${NM[seat]}</b>${netMsg?' · '+esc(netMsg):''}</div>`:''}<div class="meta">Round ${Math.floor(S.t/2)+1} · Cop ${S.cop}/${TRACK} · Kids at space ${idx(S.pos)}/25</div>`;
+  if(S.phase==='play'&&!S.winner){
+    tp+=`<div class="meta" style="color:var(--ink)">Plays left: <b>${Math.max(0,S.plays)}</b> · Free ${p==='K'?'movement':'Tsk Tsk'} card: <b>${S.freeUsed?'used':'available'}</b>${S.forced&&p==='K'?' · <b>Must play the Flock card</b>':''}${S.naked&&p==='K'?' · <b>Must play a movement card</b>':''}</div>`;
+    if(!me&&mode==='online')tp+=`<div class="meta" style="color:var(--ink)"><b>Waiting for the ${NM[p]}...</b></div>`;
+    if(S.move&&mine('K'))tp+=`<div class="prompt"><h3>Go go go! ${S.move.left} step${S.move.left===1?'':'s'} left</h3>Click a glowing space to hop there.${S.move.hard?' Hard Hat is on for the next space.':''}${S.move.bubble?' Bubble Chew is ready.':''}<div class="row"><button id="stopMv">That's far enough</button></div></div>`;
+    else if(me)tp+=`<div class="btnrow"><button class="pri" id="endT" ${(!S.acted||busy)?'disabled':''}>End turn</button>${p==='K'&&stEntry('Construction Worker')&&!busy?'<button id="payCW">Pay to remove Construction Worker</button>':''}</div>${!S.acted?'<div class="meta">Play or toss a card before you can end your turn.</div>':''}`;
+  }
+  $('turnPanel').innerHTML=tp;
+  if($('stopMv'))$('stopMv').onclick=()=>act({t:'stop'},'K');
+  if($('endT'))$('endT').onclick=()=>act({t:'end'},S.turn);
+  if($('payCW'))$('payCW').onclick=()=>act({t:'pay'},'K');
+  // prompt
+  let pb='';
+  if(S.pick&&!mine(S.pick.p)&&mode==='online'){pb=`<div class="prompt"><h3><span class="pill ${S.pick.p}">${NM[S.pick.p].toUpperCase()}</span> is deciding...</h3>${esc(S.pick.title)}</div>`}
+  if(S.pick&&S.pick.kind!=='cards'&&mine(S.pick.p)){
+    const k=S.pick;
+    pb=`<div class="prompt"><h3><span class="pill ${k.p}">${NM[k.p].toUpperCase()}</span> ${esc(k.title)}</h3>${k.node?'Click a highlighted space on the board.':k.body}<div class="row">${k.node?(k.cancel?`<button data-v="">${esc(k.cancel)}</button>`:''):k.opts.map(([l,v],i)=>`<button ${i===0?'class="pri"':''} data-v="${v}">${esc(l)}</button>`).join('')}</div></div>`;
+  }
+  $('promptBox').innerHTML=pb;
+  $('promptBox').querySelectorAll('button[data-v]').forEach(b=>b.onclick=()=>{const v=b.dataset.v;act({t:'ans',v:v===''?null:isNaN(+v)?v:+v},S.pick.p)});
+  // statuses
+  $('statusList').innerHTML=S.st.filter(s=>s.exp===null||S.t<s.exp).map(s=>`<span class="chip ${s.owner}">${linkCards(s.n)}${s.node?' @ '+label(s.node):''}${s.floor?' @ F'+s.floor+' ladder':''} <small>${s.exp===null?'until removed':Math.ceil((s.exp-S.t)/2)+' turn(s) left'}${!active(s.n)?' · ignored':''}</small></span>`).join('')||'<span class="meta">None</span>';
+  // gear
+  const gl=['K','N'].flatMap(q=>S.gear[q].map(g=>({q,g})));
+  $('gearList').innerHTML=gl.map(({q,g})=>`<span class="chip ${q}">${linkCards(g.n)}${g.n==='PF Flyers'?` (${S.pf} left)`:''}</span>${gearUsable(q,g)&&mine('K')?`<button data-g="${g.u}" style="min-height:34px;font-size:12px">Use</button>`:''}`).join('')||'<span class="meta">None</span>';
+  $('gearList').querySelectorAll('button[data-g]').forEach(b=>b.onclick=()=>act({t:'gear',u:+b.dataset.g},'K'));
+  // log + decks
+  $('log').innerHTML=S.log.slice(0,80).map(l=>`<div class="${l.w}">${linkCards(l.m)}</div>`).join('');
+  $('decks').textContent=`Kids deck ${S.deck.K.length} · discard ${S.disc.K.length} | Neighbor deck ${S.deck.N.length} · discard ${S.disc.N.length} | Removed from game: ${S.gone.map(c=>c.n).join(', ')||'none'}`;
+  // hands
+  let hh='';
+  for(const q of(mode==='online'&&seat?[other(seat),seat]:['N','K'])){
+    const show=mine(q);
+    hh+=`<div class="hand"><h3><span class="pill ${q}">${NM[q].toUpperCase()}</span> hand · ${S.hand[q].length}/${maxHand(q)}</h3><div class="cards">`;
+    if(show)hh+=S.hand[q].map(c=>cardHTML(c,(selU===c.u?'on ':'')+(S.phase==='play'&&S.turn===q&&!canPlay(q,c)?'dim':''))).join('');
+    else hh+=S.hand[q].map(()=>`<div class="c back ${q}">SCAFFOLDING</div>`).join('');
+    hh+='</div>';
+    if(show&&selU&&S.hand[q].some(c=>c.u===selU)){
+      const c=S.hand[q].find(x=>x.u===selU);
+      hh+=`<div class="act"><b>${esc(c.n)}</b><button class="pri" id="doPlay" ${canPlay(q,c)?'':'disabled'}>Play it!</button><button id="doDisc" ${canDiscard(q,c)?'':'disabled'}>Toss it</button>${CD[c.n].type==='Movement'&&!S.freeUsed&&S.forced!==c.u?`<span class="meta">${S.plays>0?'Playing it uses your free play':'Playing or tossing it uses your free play'}</span>`:''}${S.forced===c.u?'<span class="meta">Flock of Pigeons: you must play this card</span>':''}${CD[c.n].type==='Reaction'?'<span class="meta">Reactions are offered automatically when your opponent plays a card.</span>':''}</div>`;
+    }
+    hh+='</div>';
+  }
+  $('hands').innerHTML=hh;
+  // card picker overlay (built from serializable S.pick)
+  if(S.pick&&S.pick.kind==='cards'&&mine(S.pick.p)){
+    if(ovPick!==S.pick.id){ovPick=S.pick.id;const k=S.pick,chosen=new Set();
+      const drawP=()=>{overlay(`<h2>${esc(k.title)}</h2><p>Choose ${k.n}.</p><div class="cards">${k.cards.map(c=>cardHTML(c,chosen.has(c.u)?'on':'')).join('')}</div><div class="btnrow" style="margin-top:12px"><button class="pri" id="pcOk" ${chosen.size===k.n?'':'disabled'}>Confirm</button>${k.cancel?`<button id="pcNo">${esc(k.cancel)}</button>`:''}</div>`,'pick');
+        $('ovBox').querySelectorAll('.c').forEach(b=>b.onclick=()=>{const u=+b.dataset.u;if(chosen.has(u))chosen.delete(u);else if(chosen.size<k.n)chosen.add(u);else if(k.n===1){chosen.clear();chosen.add(u)}drawP()});
+        $('pcOk').onclick=()=>{closeOv();act({t:'ans',v:[...chosen]},k.p)};
+        if(k.cancel)$('pcNo').onclick=()=>{closeOv();act({t:'ans',v:null},k.p)}};
+      drawP()}
+  }else if(ovKind==='pick'){closeOv();ovPick=0}
+  if(S.winner&&winShown!==S.gid){winShown=S.gid;showWin()}
+  scheduleSync();
+  $('hands').querySelectorAll('.c[data-u]').forEach(b=>b.onclick=()=>{const u=+b.dataset.u;selU=selU===u?null:u;render()});
+  if($('doPlay'))$('doPlay').onclick=()=>{const q=S.hand.K.some(c=>c.u===selU)?'K':'N';const u=selU;selU=null;act({t:'play',u},q)};
+  if($('doDisc'))$('doDisc').onclick=()=>{const q=S.hand.K.some(c=>c.u===selU)?'K':'N';const u=selU;selU=null;act({t:'disc',u},q)};
+}
+
+$('btnNew').onclick=()=>{if(mode==='online'&&!S.winner){overlay(`<h2>Leave this game?</h2><p>You can rejoin game ${esc(code||'')} later from the start screen.</p><div class="btnrow"><button class="pri" id="lvY">Leave</button><button id="lvN">Stay</button></div>`,'confirm');$('lvY').onclick=()=>{disconnect();mode='hidden';startScreen()};$('lvN').onclick=closeOv;return}startScreen()};
+$('btnRules').onclick=()=>{
+  const C=n=>`<span class="cn" tabindex="0" data-card="${esc(n)}">${esc(n)}</span>`;
+  const secs=[['r-goal','The goal'],['r-board','The board'],['r-setup','Setup'],['r-turn','Your turn'],['r-cards','Card types'],['r-move','Moving the kids'],['r-cop','The cop car'],['r-fine','Fine print'],['r-app','Using this app']];
+  $('rulesBox').innerHTML=(`<div class="rules">
+<h2>How to play Scaffolding</h2>
+<p class="rsum">One player is a crew of <b>Kids</b> climbing the scaffolding on a Brooklyn walkup. The other is the <b>Grumpy Neighbor</b> on the 4th floor, who wants them gone. The Kids race to the <b>roof</b>; the Neighbor races to get the <b>cop car</b> to the end of the street. First one there wins.</p>
+<p class="meta" style="margin:-4px 0 8px">Press and hold any underlined card name to see the card.</p>
+<div class="rnav">${secs.map(([id,t])=>`<button data-go="${id}">${t}</button>`).join('')}</div>
+
+<h3 id="r-goal">The goal</h3>
+<ul>
+<li><b>Kids win</b> the moment they reach the roof (the dashed zone at the top). The usual way up is the ladder on the 5th floor, top left.</li>
+<li><b>The Neighbor wins</b> the moment the cop car reaches <b>Cops Arrive!</b>, space ${TRACK} on the track along the street.</li>
+<li>It's a race in both directions: each side moves forward and slows the other down. A typical game runs about 20 to 25 rounds.</li>
+</ul>
+
+<h3 id="r-board">The board</h3>
+<ul>
+<li>The building has <b>5 floors</b> and <b>5 columns</b>. The two outside columns are solid and permanent. The <b>middle three columns</b> start empty: each of those 15 slots needs a scaffolding tile before the Kids can stand on it or cross it.</li>
+<li>The Kids start at <b>START</b> (bottom right). The path zigzags: left across floor 1, up the ladder, right across floor 2, up, left across floor 3, and so on. Built-in ladders alternate sides, so the Kids have to cross every floor. That's 25 spaces from START to the roof.</li>
+<li><b>Rotten planks</b> (brown, marked CREAK!) act like tiles, but the Kids' movement stops the moment they step on one. The Kids can cover a rotten plank with a new tile to get rid of it.</li>
+<li>The <b>cop track</b> runs along the street from <b>Call 311</b> (space 0) to <b>Cops Arrive!</b> (space ${TRACK}).</li>
+</ul>
+
+<h3 id="r-setup">Setup</h3>
+<ol>
+<li>Each player shuffles their own deck and draws <b>5 cards</b>. You can look at your hand before placing pieces.</li>
+<li>The <b>Neighbor</b> places <b>3 rotten planks</b> on any empty middle slots.</li>
+<li>The <b>Kids</b> place <b>6 scaffolding tiles</b> on any empty middle slots.</li>
+<li>The cop car starts on Call 311. <b>The Kids go first.</b></li>
+</ol>
+
+<h3 id="r-turn">Your turn</h3>
+<ol>
+<li><b>Make your one main play:</b> play a card <i>or</i> discard a card. You must do one of the two.</li>
+<li><b>Free movement play (optional):</b> on top of that, you may play one movement card for free. For the Kids that's a ${C('Hop')}, ${C('Skip')} or ${C('Jump')}; for the Neighbor it's a ${C('Tsk Tsk')}. You can use the free play to toss one of those cards instead. It can't be saved for later.</li>
+<li><b>Extra plays:</b> cards that say <b>+1 play</b> (or +2) let you play or discard more cards this turn.</li>
+<li><b>End your turn.</b> Then <b>both</b> players refill their hands to 5. If you're over your hand limit, discard down to it.</li>
+</ol>
+<p>Each player has their own discard pile. When your deck runs out, shuffle your discard pile into a new deck.</p>
+
+<h3 id="r-cards">Card types</h3>
+<ul>
+<li><b>Movement</b> (green): ${C('Hop')}, ${C('Skip')} and ${C('Jump')} move the Kids 1, 2 or 3 spaces. ${C('Tsk Tsk')} moves the cop car +1. Play on your own turn; one per turn is free.</li>
+<li><b>Action</b> (orange): does its thing right away, then goes to the discard pile. Your turn only.</li>
+<li><b>Status</b> (purple): stays in play and keeps affecting the game, either for a set number of turns or until someone removes it. Your turn only. A "turn" for a status ends each time play comes back around to the player who played it, so "two turns" covers both of your opponent's next two turns.</li>
+<li><b>Reaction</b> (red): played on your <i>opponent's</i> turn, right as they play a card, to cancel it. Reactions can answer other reactions too, like ${C('Get Summerschooled!')} cancelling ${C('I Know You Are But What Am I?')}.</li>
+<li><b>Gear</b> (blue): put it in front of you on your turn, then use it later, whenever it helps, even on your opponent's turn. Most gear is discarded after one use.</li>
+</ul>
+
+<h3 id="r-move">Moving the kids</h3>
+<ul>
+<li>Each step is 1 space, in any direction, onto a space that has a tile (or an outside-column space). Climbing a built-in ladder also costs 1 step. You don't have to use every step.</li>
+<li><b>Empty slots</b> can't be stood on or crossed. Fill them with ${C('Wooden Plank')} or ${C('Extend-o-plank')}.</li>
+<li><b>Rotten planks</b> end your movement as soon as you step on one. ${C('Bubble Chew')} and ${C('Hard Hat')} get you past.</li>
+<li><b>Obstacles</b> the Neighbor places: ${C('Construction Worker')} blocks a space completely, ${C('WiFi Cables')} cost an extra step, ${C('Leaky AC Unit')} makes you discard a random card, and ${C('Empty Pizza Box')} makes a ladder cost 2.</li>
+<li><b>Vertical cards</b> (${C('Portable Ladder')}, ${C('Trampoline')}, ${C('Pogo Stick')}) jump straight up one floor from a middle column onto a tile. From the 5th floor they reach the roof. They're one-use: once played, discarded or cancelled, they leave the game.</li>
+<li>The Neighbor can push the Kids back with cards like ${C('Bucket of Mop Water')}, ${C('Cracked Fire Hydrant')} and ${C('Banana Peel')}. ${C('Bacon-Egg-Cheese')} lets the Kids ignore a push.</li>
+</ul>
+
+<h3 id="r-cop">The cop car</h3>
+<ul>
+<li>The Neighbor moves the cop car forward with ${C('Tsk Tsk')} (+1, eight in the deck) and with bigger cards like ${C('Call 311')} (+2) and ${C("Help I've Fallen and I Can't Get Up!")} (+3).</li>
+<li><b>Floor triggers:</b> the first time the Kids reach floors <b>2, 3, 4 and 5</b>, the cop car moves +1 (the trigger markers on the left of the building). Reaching the roof doesn't trigger it.</li>
+<li>The Kids fight back by pushing the cop car back (${C('Prank Call')}, ${C('Hide!')}) or blocking it (${C('Block Party')}, ${C('Traffic Jam')}, ${C('Sloppy Paperwork')}, ${C('These Are Not the Kids You Are Looking For')}). Blockers work on every kind of cop movement, floor triggers included.</li>
+</ul>
+
+<h3 id="r-fine">Fine print</h3>
+<ul>
+<li><b>Hand limit</b> is 5, unless a card changes it (${C('Reading Glasses')}, ${C('Bodega Cat')}, ${C('Construction Worker')}).</li>
+<li><b>Forced plays:</b> ${C('Flock of Pigeons')} picks a card the Kids must play next turn, and they play it even if it's normally a different kind of play. It's only "unplayable", and the turn skipped, if it couldn't do anything at all (like a reaction with nothing to cancel). ${C('Naked Neighbor')} forces the Kids to play a movement card.</li>
+<li><b>Skipped turns</b> still count down statuses.</li>
+<li><b>Rotten Plank cards</b> place a plank on an empty slot.</li>
+<li><b>Blind choices</b> (${C('Bodega Cat')}, ${C('Movers')}, ${C('Leaky AC Unit')}) pick a random card, and the app picks it for you.</li>
+</ul>
+
+<h3 id="r-app">Using this app</h3>
+<ul>
+<li><b>Play a card:</b> tap it in your hand, then <b>Play it!</b> or <b>Toss it</b>. Greyed-out cards can't be played right now. Press <b>End turn</b> when you're done.</li>
+<li><b>Moving:</b> tap the glowing spaces one step at a time, then <b>That's far enough</b> to stop early. Placing tiles and obstacles works the same way: tap a glowing space.</li>
+<li><b>Reactions</b> pop up automatically for whoever holds one that applies. <b>Gear</b> shows a <b>Use</b> button when it can be used.</li>
+<li><b>Modes:</b> <b>Two devices</b> gives each player their own screen; the host gets a code and a link to send. The host's page runs the game, so keep it open (and the screen on). <b>Pass-and-play</b> hides each hand and tells you when to hand the device over. <b>Open hands</b> shows both hands for practice.</li>
+<li><b>First game tip:</b> Kids, fill the gaps on your current floor early, so your free movement card always has somewhere to go. Neighbor, play a ${C('Tsk Tsk')} every turn you can, and save your blockers for when the Kids are about to climb.</li>
+</ul>
+<div class="btnrow" style="margin-top:14px"><button class="pri" id="rOk">Got it!</button></div></div>`);$('rulesOv').classList.add('on');$('rulesBox').scrollTop=0;
+  $('rulesBox').querySelectorAll('button[data-go]').forEach(b=>b.onclick=()=>{const t=document.getElementById(b.dataset.go);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});
+  $('rOk').onclick=()=>$('rulesOv').classList.remove('on')};
+window.addEventListener('error',e=>{const b=document.createElement('div');b.style.cssText='position:fixed;bottom:8px;left:8px;right:8px;background:#c23b3b;color:#fff;padding:10px;border-radius:8px;z-index:99;font-size:13px';b.textContent='Something went wrong: '+e.message+'. Try New game.';document.body.appendChild(b)});
+window.addEventListener('unhandledrejection',e=>{if(e.reason instanceof GameOver){e.preventDefault();return}const b=document.createElement('div');b.style.cssText='position:fixed;bottom:8px;left:8px;right:8px;background:#c23b3b;color:#fff;padding:10px;border-radius:8px;z-index:99;font-size:13px';b.textContent='Something went wrong: '+(e.reason&&e.reason.message)+'. Try New game.';document.body.appendChild(b)});
+startScreen();
+}
+</script>
+</body>
+</html>

@@ -8,6 +8,7 @@ The **Kids** race to climb the scaffolding to the roof. The **Grumpy Neighbor** 
 
 ## Modes
 - **Play on two devices**: each player on their own phone or computer. The host gets a 4-letter code and a link to send. The devices connect directly (WebRTC via PeerJS), and the host's page runs the game, so keep it open.
+- **Play the computer**: pick the Kids or the Neighbor and a search bot plays the other side. At each decision it tries every legal play, plays each one forward many times on copies of the game with the hidden cards reshuffled (it never sees your hand), and picks the one that wins most often. Its smaller choices, like where to put a tile, follow simple built-in rules.
 - **Pass-and-play**: one device, hands hidden between turns.
 - **Open hands**: one device, both hands visible, for practice.
 

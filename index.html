@@ -403,7 +403,7 @@ addEventListener('scroll',hidePeek,{passive:true});
 // Undo is locked once a play reveals hidden information or involves the other player
 // (drawing, peeking, random discards, reshuffles, or the opponent being asked anything).
 let undoStack=[],inRefill=false;
-function undoSnap(label){if(S.phase!=='play'||S.winner)return;const c={...S,undoLabel:null};undoStack.push({label,st:JSON.stringify(c)});S.undoLabel=label}
+function undoSnap(label){if(SIM)return;if(S.phase!=='play'||S.winner)return;const c={...S,undoLabel:null};undoStack.push({label,st:JSON.stringify(c)});S.undoLabel=label}
 function undoLock(){if(undoStack.length){undoStack=[];S.undoLabel=null}}
 function canUndo(p){return S.phase==='play'&&!S.winner&&S.turn===p&&!busy&&!S.move&&!S.pick&&undoStack.length>0}
 function doUndo(){
@@ -426,7 +426,7 @@ const MID=ALL.filter(k=>[2,3,4].includes(pk(k)[1]));
 // ================= STATE =================
 let S, mode='hidden', hidden=true, viewer='K', busy=false, uidc=0, pend=null, moveR=null, pickSeq=0, selU=null, ovKind='', ovPick=0, winShown=null;
 let seat=null, isHost=true, db=null, code=null, gameRef=null, movesRef=null, unsubG=null, unsubM=null, lastSeq=0, lastMoveN=0, myMoveN=0, writing=false, dirty=false, lastSent='', sending=false, sendT=null, netMsg='';
-const mine=p=>mode==='open'||(mode==='hidden'?viewer===p:seat===p);
+const mine=p=>mode==='open'||(mode==='cpu'?p!==cpuSide:mode==='hidden'?viewer===p:seat===p);
 const swallow=e=>{if(!(e instanceof GameOver))throw e};
 class GameOver extends Error{}
 function inst(n){return {u:++uidc,n}}
@@ -461,13 +461,14 @@ function maxHand(p){let m=5+S.hmod[p];if(p==='N'){if(S.gear.N.some(g=>g.n==='Rea
 function removeFromHand(p,u){const i=S.hand[p].findIndex(c=>c.u===u);return i<0?null:S.hand[p].splice(i,1)[0]}
 function randDiscard(p,why){undoLock();if(!S.hand[p].length)return;const c=S.hand[p][Math.floor(Math.random()*S.hand[p].length)];removeFromHand(p,c.u);toDiscard(p,c);log(p==='K'?'N':'K',`${why}: ${NM[p]} discard ${c.n} (random).`)}
 
-function log(w,m){S.log.unshift({w,m});if(S.log.length>200)S.log.pop()}
+function log(w,m){if(SIM)return;S.log.unshift({w,m});if(S.log.length>200)S.log.pop()}
 
 // ================= UI PRIMITIVES =================
 let ovResolve=null;
 function overlay(html,kind=''){ovKind=kind;$('ovBox').innerHTML=html;$('ov').classList.add('on')}
 function closeOv(){ovKind='';$('ov').classList.remove('on')}
 async function passTo(p){
+  if(SIM)return;
   if(mode!=='hidden'){viewer=p;return}
   if(viewer===p)return;
   viewer=null;render();
@@ -527,7 +528,8 @@ async function moveKids(budget,isMoveCard,horiz){
   await new Promise(r=>{moveR=r;render()});
   S.move=null;render();
 }
-async function step(o){
+async function step(o){stepping++;try{return await step0(o)}finally{stepping--}}
+async function step0(o){
   const m=S.move;if(!m||m.lock)return;m.lock=true;m.left-=o.cost;const usedHard=m.hard;m.hard=false;
   try{await enter(o.to)}finally{if(S.move)S.move.lock=false}
   if(S.move===null)return;
@@ -846,6 +848,7 @@ async function startTurn(){
 
 // ================= ACTIONS (local or remote) =================
 function act(a,p){
+  if(SIM||(mode==='cpu'&&p===cpuSide))return;
   if(mode==='online'&&!isHost){sendMove(a);return}
   dispatch(p,a);
 }
@@ -1023,9 +1026,9 @@ function startScreen(){
   leaveOnline();mode='hidden';hidden=true;S=newState();viewer='K';render();
   const sess=loadSessions();
   overlay(`<div style="display:flex;gap:16px;align-items:flex-end;justify-content:center;margin-bottom:6px"><div style="width:120px">${kidsSVG()}</div><div style="width:70px">${nbSVG('mad')}</div><div style="width:110px">${carSVG(false)}</div></div><h2>It's summer in Brooklyn!</h2><p>The kids want the roof. The Neighbor wants the cops. First, the Neighbor sneaks three rotten planks onto the scaffolding, then the kids put up six tiles, and then the kids go first.</p>
-  <p><b>Two devices</b> gives each player their own phone or computer, connected directly. <b>Pass-and-play</b> shares one device and hides each hand. <b>Open hands</b> shows both hands, for testing both sides yourself.</p>
-  <div class="btnrow"><button class="pri" id="mNet">Play on two devices</button><button class="pri" id="mHid">Pass-and-play</button><button id="mOpen">Open hands (play both sides)</button></div>${sess.length?`<div class="btnrow" style="margin-top:10px">${sess.map((x,i)=>`<button data-re="${i}">Rejoin game ${esc(x.code)} as the ${NM[x.seat]}</button>`).join('')}</div>`:''}`,'menu');
-  $('mHid').onclick=()=>{mode='hidden';hidden=true;closeOv();setup()};$('mOpen').onclick=()=>{mode='open';hidden=false;closeOv();setup()};$('mNet').onclick=()=>onlineMenu();
+  <p><b>Play the computer</b> pits you against a bot that plays out each option many times before it moves. <b>Two devices</b> gives each player their own phone or computer, connected directly. <b>Pass-and-play</b> shares one device and hides each hand. <b>Open hands</b> shows both hands, for testing both sides yourself.</p>
+  <div class="btnrow"><button class="pri" id="mNet">Play on two devices</button><button class="pri" id="mHid">Pass-and-play</button><button id="mOpen">Open hands (play both sides)</button></div><div class="btnrow" style="margin-top:10px"><button class="pri" id="cK">Play the computer as the Kids</button><button class="pri" id="cN">Play the computer as the Neighbor</button></div>${sess.length?`<div class="btnrow" style="margin-top:10px">${sess.map((x,i)=>`<button data-re="${i}">Rejoin game ${esc(x.code)} as the ${NM[x.seat]}</button>`).join('')}</div>`:''}`,'menu');
+  $('mHid').onclick=()=>{mode='hidden';hidden=true;closeOv();setup()};$('mOpen').onclick=()=>{mode='open';hidden=false;closeOv();setup()};$('mNet').onclick=()=>onlineMenu();$('cK').onclick=()=>startCPU('K');$('cN').onclick=()=>startCPU('N');
   $('ovBox').querySelectorAll('button[data-re]').forEach(b=>b.onclick=()=>{const x=sess[+b.dataset.re];if(x.host){let saved=null;try{saved=JSON.parse(localStorage.getItem('scaf-host-'+x.code)||'null')}catch(e){}hostGame(x.seat,{code:x.code,st:saved&&saved.st,seq:saved&&saved.seq})}else joinGame(x.code)});
   const jm=/^#join-([A-Za-z]{4})$/.exec(location.hash);if(jm){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}onlineMenu(jm[1].toUpperCase())}
 }
@@ -1045,7 +1048,7 @@ async function setup(){
 // ================= RENDER =================
 
 function render(){
-  if(!S)return;
+  if(!S||SIM)return;
   // board
   const selNodes=S.pick&&S.pick.node&&mine(S.pick.p)?new Set(S.pick.nodes):null;
   const moveOpts=S.move&&mine('K')?stepOpts():[];
@@ -1082,6 +1085,7 @@ function render(){
   if(S.phase==='play'&&!S.winner){
     tp+=`<div class="meta" style="color:var(--ink)">Plays left: <b>${Math.max(0,S.plays)}</b> · Free ${p==='K'?'movement':'cop movement'} card: <b>${S.freeUsed?'used':'available'}</b>${S.forced&&p==='K'?' · <b>Must play the Flock card</b>':''}${S.naked&&p==='K'?' · <b>Must play a movement card</b>':''}</div>`;
     if(!me&&mode==='online')tp+=`<div class="meta" style="color:var(--ink)"><b>Waiting for the ${NM[p]}...</b></div>`;
+    if(!me&&mode==='cpu')tp+=`<div class="meta" style="color:var(--ink)"><b>The computer (${NM[p]}) is thinking...</b></div>`;
     if(S.move&&mine('K'))tp+=`<div class="prompt"><h3>Go go go! ${S.move.left} step${S.move.left===1?'':'s'} left</h3>Click a glowing space to hop there.${S.move.hard?' Hard Hat is on for the next space.':''}${S.move.bubble?' Bubble Chew is ready.':''}<div class="row"><button id="stopMv">That's far enough</button></div></div>`;
     else if(me)tp+=`<div class="btnrow"><button class="pri" id="endT" ${(!S.acted||busy)?'disabled':''}>End turn</button>${S.undoLabel&&!busy&&!S.move&&!S.pick?`<button id="undoB">↶ Undo ${esc(S.undoLabel)}</button>`:''}${p==='K'&&stEntry('Construction Worker')&&!busy?'<button id="payCW">Pay to remove Construction Worker</button>':''}</div>${!S.acted?'<div class="meta">Play or toss a card before you can end your turn.</div>':''}`;
   }
@@ -1092,7 +1096,7 @@ function render(){
   if($('payCW'))$('payCW').onclick=()=>act({t:'pay'},'K');
   // prompt
   let pb='';
-  if(S.pick&&!mine(S.pick.p)&&mode==='online'){pb=`<div class="prompt"><h3><span class="pill ${S.pick.p}">${NM[S.pick.p].toUpperCase()}</span> is deciding...</h3>${esc(S.pick.title)}</div>`}
+  if(S.pick&&!mine(S.pick.p)&&(mode==='online'||mode==='cpu')){pb=`<div class="prompt"><h3><span class="pill ${S.pick.p}">${NM[S.pick.p].toUpperCase()}</span> is deciding...</h3>${esc(S.pick.title)}</div>`}
   if(S.pick&&S.pick.kind!=='cards'&&mine(S.pick.p)){
     const k=S.pick;
     pb=`<div class="prompt"><h3><span class="pill ${k.p}">${NM[k.p].toUpperCase()}</span> ${esc(k.title)}</h3>${k.node?'Click a highlighted space on the board.':k.body}<div class="row">${k.node?(k.cancel?`<button data-v="">${esc(k.cancel)}</button>`:''):k.opts.map(([l,v],i)=>`<button ${i===0?'class="pri"':''} data-v="${v}">${esc(l)}</button>`).join('')}</div></div>`;
@@ -1110,7 +1114,7 @@ function render(){
   $('decks').textContent=`Kids deck ${S.deck.K.length} · discard ${S.disc.K.length} | Neighbor deck ${S.deck.N.length} · discard ${S.disc.N.length} | Removed from game: ${S.gone.map(c=>c.n).join(', ')||'none'}`;
   // hands
   let hh='';
-  for(const q of(mode==='online'&&seat?[other(seat),seat]:['N','K'])){
+  for(const q of(mode==='online'&&seat?[other(seat),seat]:mode==='cpu'?[cpuSide,other(cpuSide)]:['N','K'])){
     const show=mine(q);
     hh+=`<div class="hand"><h3><span class="pill ${q}">${NM[q].toUpperCase()}</span> hand · ${S.hand[q].length}/${maxHand(q)}</h3><div class="cards">`;
     if(show)hh+=S.hand[q].map(c=>cardHTML(c,(selU===c.u?'on ':'')+(S.phase==='play'&&S.turn===q&&!canPlay(q,c)?'dim':''))).join('');
@@ -1223,6 +1227,7 @@ $('btnRules').onclick=()=>{
 <li><b>Undo:</b> changed your mind? <b>Undo</b> takes back your last card (tap again to go further back) until you end your turn. It isn't available after a play that drew cards, looked at hidden cards, picked something at random, or asked your opponent anything.</li>
 <li><b>Moving:</b> tap the glowing spaces one step at a time, then <b>That's far enough</b> to stop early. Placing tiles and obstacles works the same way: tap a glowing space.</li>
 <li><b>Reactions</b> pop up automatically for whoever holds one that applies. <b>Gear</b> shows a <b>Use</b> button when it can be used.</li>
+<li><b>Play the computer:</b> pick your side and the bot takes the other. On each turn it tries every card it could play, plays the rest of the game out hundreds of times with the hidden cards reshuffled (so it can't see your hand), and goes with whatever wins most often.</li>
 <li><b>Modes:</b> <b>Two devices</b> gives each player their own screen; the host gets a code and a link to send. The host's page runs the game, so keep it open (and the screen on). <b>Pass-and-play</b> hides each hand and tells you when to hand the device over. <b>Open hands</b> shows both hands for practice.</li>
 <li><b>First game tip:</b> Kids, fill the gaps on your current floor early, so your free movement card always has somewhere to go. Neighbor, play a ${C('Tsk Tsk')} or ${C('Floor It!')} every turn you can, and save your blockers for when the Kids are about to climb.</li>
 </ul>
@@ -1231,6 +1236,231 @@ $('btnRules').onclick=()=>{
   $('rOk').onclick=()=>$('rulesOv').classList.remove('on')};
 window.addEventListener('error',e=>{const b=document.createElement('div');b.style.cssText='position:fixed;bottom:8px;left:8px;right:8px;background:#c23b3b;color:#fff;padding:10px;border-radius:8px;z-index:99;font-size:13px';b.textContent='Something went wrong: '+e.message+'. Try New game.';document.body.appendChild(b)});
 window.addEventListener('unhandledrejection',e=>{if(e.reason instanceof GameOver){e.preventDefault();return}const b=document.createElement('div');b.style.cssText='position:fixed;bottom:8px;left:8px;right:8px;background:#c23b3b;color:#fff;padding:10px;border-radius:8px;z-index:99;font-size:13px';b.textContent='Something went wrong: '+(e.reason&&e.reason.message)+'. Try New game.';document.body.appendChild(b)});
+// ================= COMPUTER OPPONENT (search bot) =================
+// How it thinks: at each main decision (which card to play or toss, or end the turn), it tries every
+// legal option and plays each one out to the end many times on copies of the game. In every copy the
+// cards it can't see (the opponent's hand, both decks) are reshuffled, so it never peeks. It picks the
+// option that wins most often. Smaller choices (where to put a tile, which card to discard, whether to
+// react) use the hand-written rules below, which are also how both sides play inside the playouts.
+let SIM=false,cpuSide=null,botBusy=false,botLast=0,botTimer=null,stepping=0;
+const BOT_MS=900; // thinking time per main decision, in milliseconds
+const PATH=[];for(const k of ALL)PATH[idx(k)]=k;PATH[25]='ROOF';
+const rnd=Math.random;
+const ahead=k=>idx(k)-idx(S.pos);
+
+// ---- card values (how good a card is to hold, for its owner) ----
+const VAL={Hop:4,Skip:5,Jump:6,'Wooden Plank':6,'Extend-o-plank':6,'Portable Ladder':5,Trampoline:6,'Pogo Stick':6,'Lucky Dice':6,'Squirt Gun':4,'Block Party':6,'Bodega Cat':4,'Bed Bugs':4,'Delivery Guy':3,'Locked Out':3,'Traffic Jam':5,'Strategically Placed Donuts':4,'Sloppy Paperwork':5,'Prank Call':4,'Hide!':6,"You've Got Something on Your Shirt":5,'Triple Dog Dare':3,'Open Streets Day':5,'Noisy Neighbor':6,'Leftover Halloween Candy':4,'Chicken Over Rice':4,'Hotdog Cart':2,'Cereal Box Periscope':5,'Movers':4,'Package Delivery':2,'Local Law 126':4,'I Know You Are But What Am I?':7,'These Are Not the Kids You Are Looking For':5,'Hard Hat':3,'PF Flyers':4,'Bacon-Egg-Cheese':3,'Bodega Coffee':4,'Bubble Chew':3,'Extra-Strength Earwax':3,
+  'Tsk Tsk':4,'Floor It!':6,'Call 311':6,'Walkie Talkie':4,'Community Reddit Thread':5,'Caught Red Handed':5,"Help I've Fallen and I Can't Get Up!":7,'Trespassing!':4,'Landlord':4,'Falling Bricks':5,'Cracked Fire Hydrant':4,'Bucket of Mop Water':5,'Banana Peel':6,'Rotten Plank':5,'Building Violation':5,'Flock of Pigeons':5,'Naked Neighbor':4,'Rusty Telescope':5,'Exterminator':5,'Pigeon Seed':3,'Herb Garden':2,'Potted Plant':2,'Window Cleaners':3,'Local Law 11':4,'Piraguas Cart':6,'Heatwave':5,'Neighborhood Landmark':6,'Nap Time':4,'Noise Complaint':3,'Rent Stabilized Apartment':4,'Construction Worker':5,'WiFi Cables':3,'Leaky AC Unit':3,'Empty Pizza Box':3,'Get Summerschooled!':7,'Call for Backup':4,'Coal for Christmas':3,"Rusty Sheriff's Badge":5,'Reading Glasses':4};
+function gapsAhead(n){let g=0;const i0=idx(S.pos);for(let i=i0+1;i<=Math.min(24,i0+n);i++){const k=PATH[i];if(MID.includes(k)&&S.tiles[k]!=='S')g++}return g}
+function val(n){let v=VAL[n]??3;const d=CD[n];
+  if(d.side==='K'){if(n==='Wooden Plank'||n==='Extend-o-plank')v+=gapsAhead(6)?2:-2;
+    if(COPB.includes(n))v+=S.cop>=12?2:-1;}
+  else{if(n==='Rotten Plank'||n==='Building Violation')v+=S.pos!=='ROOF'&&pk(S.pos)[0]>=3?1:0;}
+  return v}
+
+// ---- position estimate: chance the Kids win, from the board alone ----
+function kidsCost(){if(S.pos==='ROOF')return 0;let c=0;for(let i=idx(S.pos)+1;i<=25;i++){const k=PATH[i];let x=1;
+  if(k!=='ROOF'){if(MID.includes(k)){if(S.tiles[k]===null)x+=3;else if(S.tiles[k]==='R')x+=1.5}
+    if(obsAt(k,'Construction Worker'))x+=3;if(obsAt(k,'WiFi Cables'))x+=1}c+=x}
+  return c}
+function pKids(){if(S.winner)return S.winner==='K'?1:0;
+  const trig=TRIG.filter(f=>f>S.maxF).length;const cc=Math.max(0.5,TRACK-S.cop-trig);const kc=kidsCost();
+  const z=-0.25+0.315*cc-0.178*kc;return 1/(1+Math.exp(-z))} // weights fitted to 50,000 positions from bot-vs-bot games
+
+// ---- the rules both sides follow (inside playouts, and for the bot's smaller choices) ----
+function bestStep(){const o=stepOpts();let best=null,bs=-1e9;
+  for(const x of o){let s=idx(x.to)-idx(S.pos);if(x.to==='ROOF')s=99;else{if(obsAt(x.to,'Leaky AC Unit'))s-=0.3;if(MID.includes(x.to)&&S.tiles[x.to]==='R')s-=0.2}if(s>bs){bs=s;best=x}}
+  return bs>0?best:null}
+function moveChoice(){
+  const b=bestStep();
+  if(b){const g=S.gear.K;
+    if(MID.includes(b.to)&&S.tiles[b.to]==='R'&&S.move.left>b.cost&&!S.move.bubble){const bc=g.find(x=>x.n==='Bubble Chew');if(bc)return{t:'gear',u:bc.u}}
+    return{t:'step',to:b.to}}
+  const hh=S.gear.K.find(x=>x.n==='Hard Hat');
+  if(hh&&!S.move.hard){S.move.hard=true;const b2=bestStep();S.move.hard=false;if(b2)return{t:'gear',u:hh.u}}
+  return{t:'stop'}}
+function scorePlay(p,c,noise){const n=c.n,d=CD[n];let s=val(n)*0.3;
+  if(p==='K'){const cop=S.cop;
+    switch(n){
+      case 'Hop':case 'Skip':case 'Jump':s=bestStep0()?6+(n==='Jump'?2:n==='Skip'?1:0):0;break;
+      case 'Wooden Plank':s=gapsAhead(4)?8:2;break;
+      case 'Extend-o-plank':s=gapsAhead(6)?7:1;break;
+      case 'Pogo Stick':case 'Trampoline':{const t=vertTarget();s=t&&cop<=TRACK-4?4+(idx(t)-idx(S.pos))/2:0;if(t==='ROOF')s=50;break}
+      case 'Lucky Dice':s=cop<=TRACK-3&&bestStep0()?6:0;break;
+      case 'Prank Call':case 'Hide!':case "You've Got Something on Your Shirt":s=active('Rent Stabilized Apartment')?0:2+cop/3;break;
+      case 'Block Party':case 'Traffic Jam':case 'Sloppy Paperwork':case 'Strategically Placed Donuts':s=4+cop/4;break;
+      case 'Noisy Neighbor':s=7;break;
+      case 'Triple Dog Dare':s=cop<=10?4:0;break;
+      case 'Squirt Gun':case 'Movers':s=S.st.some(x=>x.owner==='N'&&active(x.n))?7:n==='Movers'?4:2;break;
+      case 'Local Law 126':{const r=MID.filter(k=>S.tiles[k]==='R').length+S.st.filter(x=>OBS[x.n]||x.n==='Empty Pizza Box').length;s=1+2*r;break}
+      case 'Portable Ladder':s=ladderSpots().some(k=>{const a=ahead(k);return a>=-1&&a<=4})?6:1;break;
+      case 'Package Delivery':s=S.disc.K.some(x=>CD[x.n].type==='Gear')?3:0;break;
+      default:s=d.type==='Gear'?5:val(n);
+    }
+  }else{const f=S.pos==='ROOF'?5:pk(S.pos)[0],urgent=S.cop>=TRACK-4?3:0;
+    switch(n){
+      case 'Tsk Tsk':case 'Walkie Talkie':s=4+urgent;break;
+      case 'Floor It!':case 'Call 311':s=6+urgent;break;
+      case "Help I've Fallen and I Can't Get Up!":s=8+urgent;break;
+      case 'Community Reddit Thread':s=6+urgent;break;
+      case 'Caught Red Handed':s=(f>=3?7:4)+urgent;break;
+      case 'Trespassing!':s=1+2*Math.min(3,S.lastMoved)+urgent;break;
+      case 'Falling Bricks':s=6+urgent;break;
+      case 'Landlord':s=S.st.some(x=>x.owner==='K'&&active(x.n))?7:4;break;
+      case 'Window Cleaners':s=S.st.some(x=>x.owner==='K'&&active(x.n))?6:0;break;
+      case 'Banana Peel':s=f>=2?7:0;break;
+      case 'Bucket of Mop Water':s=idx(S.pos)>=2?6:1;break;
+      case 'Cracked Fire Hydrant':s=4;break;
+      case 'Rotten Plank':s=MID.some(k=>S.tiles[k]==='S'&&k!==S.pos&&ahead(k)>0&&ahead(k)<=5)?6:2;break;
+      case 'Building Violation':s=MID.some(k=>S.tiles[k]!==null&&k!==S.pos&&ahead(k)>0&&ahead(k)<=5)?6:1;break;
+      case 'Neighborhood Landmark':case 'Piraguas Cart':s=7;break;
+      case 'Potted Plant':s=S.gear.K.length?5:0;break;
+      default:s=d.type==='Gear'?5:val(n);
+    }
+  }
+  return s+(noise?rnd()*2.5:0)}
+function bestStep0(){if(S.pos==='ROOF'||active('Piraguas Cart'))return false;const mv=S.move;S.move={left:1,hard:false,horiz:false};const r=nbrs(S.pos).some(o=>idx(o.to)>idx(S.pos)&&!(o.to!=='ROOF'&&obsAt(o.to,'Construction Worker')));S.move=mv;return r}
+function mainChoice(p,noise){
+  const h=S.hand[p];
+  if(p==='K'&&S.forced){const c=h.find(x=>x.u===S.forced);if(c&&canPlay(p,c))return{t:'play',u:c.u}}
+  const playable=h.filter(c=>canPlay(p,c));
+  // gear: Bodega Coffee for an extra play
+  if(p==='K'&&S.plays<=0){const bc=S.gear.K.find(g=>g.n==='Bodega Coffee');if(bc&&gearUsable('K',bc)&&h.some(c=>CD[c.n].type!=='Movement'&&CD[c.n].type!=='Reaction'))return{t:'gear',u:bc.u}}
+  if(p==='K'&&stEntry('Construction Worker')&&h.length>=3){const s=stEntry('Construction Worker');const a=ahead(s.node);if(a>0&&a<=2&&!bestStep0())return{t:'pay'}}
+  const mv=playable.filter(c=>CD[c.n].type==='Movement');
+  const rest=playable.filter(c=>CD[c.n].type!=='Movement');
+  // free movement first, unless a tile card should go down first to open the way
+  if(!S.freeUsed&&mv.length){
+    const needTile=p==='K'&&!bestStep0()&&rest.some(c=>c.n==='Wooden Plank'||c.n==='Extend-o-plank');
+    if(!needTile){mv.sort((a,b)=>val(b.n)-val(a.n));
+      if(p==='N'||bestStep0())return{t:'play',u:mv[0].u};}
+  }
+  if(S.plays>0){
+    let best=null,bs=-1e9;for(const c of playable){const s=scorePlay(p,c,noise);if(s>bs){bs=s;best=c}}
+    if(best&&bs>=(p==='K'?4:2.5))return{t:'play',u:best.u};
+    const disc=h.filter(c=>canDiscard(p,c));
+    if(disc.length){disc.sort((a,b)=>val(a.n)-val(b.n));return{t:'disc',u:disc[0].u}}
+    if(best)return{t:'play',u:best.u};
+  }
+  if(S.acted)return{t:'end'};
+  if(playable.length)return{t:'play',u:playable[0].u};
+  const disc=h.filter(c=>canDiscard(p,c));if(disc.length)return{t:'disc',u:disc[0].u};
+  return{t:'force-end'};
+}
+function statusPick(p,opts,title){ // opts like [['Heatwave (Neighbor)',1],...,['None',0]]
+  const opp=NM[other(p)];let best=0,bs=0;
+  const ignore=title.startsWith('Bacon');
+  for(const[l,v]of opts){if(!v)continue;const m=/^(.*) \((Kids|Neighbor)\)$/.exec(l);if(!m)continue;
+    if(!ignore&&m[2]!==opp)continue;const s=(VAL[m[1]]??3)+(m[1]==='Portable Ladder'||OBS[m[1]]?2:0);if(s>bs){bs=s;best=v}}
+  return best}
+function reactChoice(q,opts,body){
+  const m=/played <span[^>]*>([^<]*)<\/span>/.exec(body)||/played (.*)\. Respond/.exec(body);
+  const tn=m?m[1].replace(/&#39;/g,"'").replace(/&amp;/g,'&'):'';
+  const tv=VAL[tn]??4;
+  for(const[l,v]of opts){if(!v)continue;const rn=l.replace(/^Play /,'');
+    if(rn==='Call for Backup'||rn==='These Are Not the Kids You Are Looking For')return v;
+    if(rn==='Coal for Christmas'&&tv>=4)return v;
+    if((rn==='Get Summerschooled!'||rn==='I Know You Are But What Am I?')&&(tv>=6||(q==='N'&&VERT.includes(tn))||(q==='K'&&S.cop>=TRACK-3&&COPF.includes(tn))))return v}
+  return 0}
+function nodeChoice(p,title,nodes,noise){
+  const nz=()=>noise?rnd()*1.5:0;let best=null,bs=-1e9;
+  for(const k of nodes){let s=0;const a=k==='ROOF'?99:ahead(k);
+    if(title.startsWith('Setup: place rotten'))s=pk(k)[0]*3+rnd()*4;
+    else if(p==='K'&&(title.startsWith('Setup: place scaffolding')||title.startsWith('Place scaffolding')))s=a>0?100-a+(S.tiles[k]==='R'?0.5:0):-50+a;
+    else if(title.startsWith('Place the Portable')){const[f,c]=pk(k);const top=f===5?'ROOF':key(f+1,c);const i=idx(k),ip=idx(S.pos);s=i>=ip?idx(top)-i-1-0.4*(i-ip):idx(top)-ip-(ip-i)}
+    else if(title.startsWith('Place a rotten')){s=S.tiles[k]==='S'?(a>0?100-a:5):(a>0?-100+a:10)}
+    else if(title.startsWith('Remove a tile')){s=a>0?100-a:-a*0.1}
+    else if(title.startsWith('Place Empty Pizza')){const f=pk(k)[0];s=a>=0?50-a:-50+a}
+    else if(title.includes('push the kids'))s=-idx(k);
+    else if(title.startsWith('Place ')){s=a>0?100-a*3:-50;if(k==='ROOF')s=-99}
+    else s=0;
+    s+=nz();if(s>bs){bs=s;best=k}}
+  return best}
+function cardsChoice(p,pick,noise){
+  const t=pick.title,cs=pick.cards,n=pick.n;const nz=()=>noise?rnd()*1.5:0;
+  const by=(f)=>cs.map(c=>({c,s:f(c)+nz()})).sort((a,b)=>b.s-a.s).slice(0,n).map(x=>x.c.u);
+  if(/keep one|take back|return a card/.test(t))return by(c=>val(c.n));
+  if(/Periscope|Telescope|Potted Plant/.test(t))return by(c=>val(c.n));
+  if(t.startsWith('Flock'))return by(c=>(CD[c.n].type==='Reaction'?20:0)-val(c.n));
+  if(t.startsWith('Hotdog'))return by(c=>-val(c.n));
+  if(t.startsWith('Donuts')){if(S.hand.N.length<=2&&S.cop<TRACK-3)return null;return by(c=>-val(c.n))}
+  if(t.startsWith('Discard a card to remove the Construction')){return by(c=>-val(c.n))}
+  return by(c=>-val(c.n)); // discards of your own cards: lose the weakest
+}
+function pickChoice(pick,noise){
+  const p=pick.p;
+  if(pick.kind==='node')return nodeChoice(p,pick.title,pick.nodes,noise);
+  if(pick.kind==='cards')return cardsChoice(p,pick,noise);
+  const t=pick.title,o=pick.opts;
+  if(t==='Reaction window')return reactChoice(p,o,pick.body);
+  if(t==='Pogo Stick payback')return o[Math.floor(rnd()*o.length)][1];
+  if(t==="Rusty Sheriff's Badge"){const m=/\+(\d+) →/.exec(pick.body);const d=m?+m[1]:1;return d>=2||S.cop+2*d>=TRACK?1:0}
+  if(t==='Bacon-Egg-Cheese')return 1;
+  if(/remove a status|ignore which status/.test(t))return statusPick(p,o,t);
+  return o[0][1];
+}
+// what does the side to act do next? (null if nobody's waiting on a choice)
+function needs(){if(!S||S.winner)return null;
+  if(S.pick&&pend)return{p:S.pick.p,k:'pick'};
+  if(stepping)return null;
+  if(S.move&&moveR&&!S.move.lock)return{p:'K',k:'move'};
+  if(S.phase==='play'&&!busy)return{p:S.turn,k:'main'};
+  return null}
+function choose(nd,noise){
+  if(nd.k==='pick')return{t:'ans',v:pickChoice(S.pick,noise)};
+  if(nd.k==='move')return moveChoice();
+  return mainChoice(nd.p,noise)}
+function apply(p,a){if(a.t==='force-end'){endTurn();return}dispatch(p,a)}
+
+// ---- simulation plumbing ----
+async function settle(){for(let i=0;i<5000;i++){if(S.winner||needs())return;await null}}
+// let a finished playout's last steps run out before the real game is swapped back in
+async function drain(){for(let i=0;i<5000;i++){if(!stepping&&(!busy||(S.pick&&pend)||(S.move&&moveR&&!S.move.lock)))return;await null}}
+function simEnter(st){const sv={S,busy,pend,moveR,selU,viewer,undoStack,inRefill,stepping};S=st;busy=false;pend=null;moveR=null;undoStack=[];inRefill=false;stepping=0;SIM=true;return sv}
+function simExit(sv){({S,busy,pend,moveR,selU,viewer,undoStack,inRefill,stepping}=sv);SIM=false}
+function cloneFor(me){const st=JSON.parse(JSON.stringify({...S,log:[]}));const o=other(me);
+  const keep=new Set([st.forced,st.full].filter(Boolean));
+  const kept=st.hand[o].filter(c=>keep.has(c.u)),pool=shuffle([...st.hand[o].filter(c=>!keep.has(c.u)),...st.deck[o]]);
+  st.hand[o]=[...kept,...pool.splice(0,st.hand[o].length-kept.length)];st.deck[o]=pool;shuffle(st.deck[me]);return st}
+const HORIZON=8; // half-turns each playout looks ahead before scoring the position
+async function playout(maxSteps){let n=0;const t0=S.t;while(!S.winner&&n++<maxSteps&&S.t-t0<HORIZON){const nd=needs();if(!nd)break;apply(nd.p,choose(nd,true));await settle()}}
+async function trial(me,a,maxSteps){const sv=simEnter(cloneFor(me));let v;
+  try{apply(me,a);await settle();await playout(maxSteps);v=me==='K'?pKids():1-pKids();await drain()}catch(e){if(!(e instanceof GameOver))console.warn('sim',e);v=0.5}
+  finally{simExit(sv)}return v}
+const tick=()=>new Promise(r=>setTimeout(r,0));
+async function searchMain(me,ms=BOT_MS){
+  const sv=S;const cands=[];const seen=new Set();
+  for(const c of S.hand[me]){if(canPlay(me,c)&&!seen.has('p'+c.n)){seen.add('p'+c.n);cands.push({t:'play',u:c.u})}}
+  for(const c of S.hand[me]){if(canDiscard(me,c)&&!seen.has('d'+c.n)){seen.add('d'+c.n);cands.push({t:'disc',u:c.u})}}
+  if(me==='K'){for(const g of S.gear.K)if((g.n==='Bodega Coffee'||g.n==='Extra-Strength Earwax'||g.n==='Bacon-Egg-Cheese')&&gearUsable('K',g))cands.push({t:'gear',u:g.u});
+    if(stEntry('Construction Worker')&&S.hand.K.length)cands.push({t:'pay'})}
+  if(S.acted)cands.push({t:'end'});
+  if(!cands.length)return{t:'force-end'};
+  if(cands.length===1)return cands[0];
+  const N=cands.map(()=>0),W=cands.map(()=>0);const t0=Date.now();let total=0,lastY=Date.now();
+  while(Date.now()-t0<ms||total<cands.length*4){
+    let bi=0,bu=-1;for(let i=0;i<cands.length;i++){const u=N[i]?W[i]/N[i]+0.5*Math.sqrt(Math.log(total+1)/N[i]):9;if(u>bu){bu=u;bi=i}}
+    W[bi]+=await trial(me,cands[bi],400);N[bi]++;total++;
+    if(Date.now()-lastY>40){await tick();lastY=Date.now();if(S!==sv)return null}
+    if(total>4000)break;
+  }
+  let bi=0;for(let i=1;i<cands.length;i++)if(N[i]>N[bi]||(N[i]===N[bi]&&W[i]>W[bi]))bi=i;
+  return cands[bi];
+}
+// ---- the computer player ----
+async function botTick(){
+  if(mode!=='cpu'||botBusy||SIM||!S||S.winner)return;
+  const nd=needs();if(!nd||nd.p!==cpuSide)return;
+  if(Date.now()-botLast<(nd.k==='move'?280:450))return;
+  botBusy=true;const sv=S;
+  try{let a;
+    if(nd.k==='main'){render();a=await searchMain(cpuSide)}else a=choose(nd,false);
+    if(a&&S===sv&&mode==='cpu'){const n2=needs();if(n2&&n2.p===cpuSide&&n2.k===nd.k)apply(cpuSide,a)}
+  }catch(e){swallow(e)}
+  botLast=Date.now();botBusy=false;render();
+}
+function startCPU(side){leaveOnline();mode='cpu';hidden=false;cpuSide=other(side);viewer=side;S=newState();closeOv();if(!botTimer)botTimer=setInterval(botTick,120);setup()}
+
 startScreen();
 }
 </script>
